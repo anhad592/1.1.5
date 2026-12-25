@@ -30,3 +30,4 @@
 - 2026-12-25: Slip hides GST line (preview/print/PDF) when party price list bill_amount_required=false (e.g. MANCHANDA AUTO PARTS slip #2045). Not run through testing agent (user asked).
 - 2026-12-25: Daily Pending Alert now lists ALL dates (no 7-day limit) using Daily Report red rules: non-Ludhiana GR#/bags/pvt mark (bill no. in bill-number mode)/bill amt (if price list requires); Ludhiana bill amt only. 225 pending at time of change; #1767 NEERAJ (02 Dec) included.
 - 2026-12-25: Pending Alert card filter chips (All / GR# / Bags / Pvt mark-Bill no. / Bill amt) with counts; client-side filter in PendingAlertCard.jsx. Not run through testing agent (user asked).
+- 2026-12-25: Daily 'pending slips' notification in bell (type pending_slips, dedupe pending_slips:<IST day>, counts per missing kind; build_pending cached 60s in server._pending_slips_cached). Tap (admin) -> /admin/settings#pending-alert scrolls to Pending Alert card.

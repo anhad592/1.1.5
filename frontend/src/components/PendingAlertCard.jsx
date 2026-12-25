@@ -33,6 +33,12 @@ export default function PendingAlertCard() {
 
   const load = () => api.get("/admin/pending-alert/preview").then((r) => setData(r.data)).catch(() => setData(null));
   useEffect(() => { load(); }, []);
+  // Opened from the "pending slips" notification → bring this card into view.
+  useEffect(() => {
+    if (window.location.hash === "#pending-alert") {
+      setTimeout(() => document.getElementById("pending-alert")?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
+    }
+  }, []);
 
   const send = async () => {
     setSending(true);
@@ -50,7 +56,7 @@ export default function PendingAlertCard() {
   const active = PENDING_FILTERS.find((f) => f.key === filter) || PENDING_FILTERS[0];
   const items = allItems.filter((i) => active.match(i.missing || []));
   return (
-    <div className="bg-white border border-slate-200 rounded-sm p-5 max-w-3xl" data-testid="pending-alert-card">
+    <div id="pending-alert" className="bg-white border border-slate-200 rounded-sm p-5 max-w-3xl scroll-mt-20" data-testid="pending-alert-card">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <div className="font-heading font-extrabold text-slate-900 inline-flex items-center gap-2">

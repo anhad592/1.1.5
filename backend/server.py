@@ -1165,6 +1165,18 @@ class NotificationClearIn(BaseModel):
 _ACTIVE_FILTER = {"cleared": {"$ne": True}}
 
 
+_PENDING_CACHE: Dict[str, Any] = {"at": 0.0, "items": []}
+
+
+async def _pending_slips_cached() -> List[Dict[str, Any]]:
+    """Pending (red) slips, recomputed at most once a minute (badge polls often)."""
+    import time as _time
+    if _time.time() - _PENDING_CACHE["at"] > 60:
+        _PENDING_CACHE["items"] = await pending_alert.build_pending(_main_db)
+        _PENDING_CACHE["at"] = _time.time()
+    return _PENDING_CACHE["items"]
+
+
 async def _compute_and_store_notifications(user: Dict[str, Any]) -> None:
     """Compute today's alerts and upsert them into the notifications
     collection (idempotent per IST day via dedupe_key)."""
@@ -1263,6 +1275,26 @@ async def _compute_and_store_notifications(user: Dict[str, Any]) -> None:
                 "message": f"Only {stock:g} {unit} left (minimum {mn:g} {unit}). Please reorder.",
                 "date_bucket": bucket,
             })
+
+    # ---- 3) Daily pending-slip summary (same red rules as the Pending Alert) ----
+    try:
+        pend = await _pending_slips_cached()
+        if pend:
+            def _cnt(*keys):
+                return sum(1 for i in pend if any(k in i["missing"] for k in keys))
+            parts = [f"GR# {_cnt('GR#')}", f"Bags {_cnt('bags')}",
+                     f"Pvt mark/Bill no. {_cnt('pvt mark', 'bill no.')}", f"Bill amt {_cnt('bill amt')}"]
+            to_upsert.append({
+                "dedupe_key": f"pending_slips:{bucket}",
+                "type": "pending_slips",
+                "severity": "critical",
+                "entity_id": "pending_slips",
+                "title": f"{len(pend)} pending slips — details missing",
+                "message": "Missing → " + " · ".join(parts) + ". Tap to open the pending list.",
+                "date_bucket": bucket,
+            })
+    except Exception as e:  # never break the notification feed
+        logger.warning("pending slip notification failed: %s", e)
 
     for n in to_upsert:
         await db.notifications.update_one(

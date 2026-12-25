@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, X, PackageCheck, AlertTriangle, CheckCheck, Inbox, Trash2 } from "lucide-react";
+import { Bell, X, PackageCheck, AlertTriangle, CheckCheck, Inbox, Trash2, FileWarning } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
@@ -23,6 +25,7 @@ function timeAgo(iso) {
 const ICON = {
   pending_dispatch: PackageCheck,
   low_stock: AlertTriangle,
+  pending_slips: FileWarning,
 };
 
 const SEVERITY_STYLE = {
@@ -36,6 +39,8 @@ export default function NotificationCenter() {
   const [items, setItems] = useState([]);
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  const { user } = useAuth() || {};
 
   // Pull-down gesture bookkeeping
   const touchStartY = useRef(null);
@@ -252,7 +257,14 @@ export default function NotificationCenter() {
                   <button
                     key={n.id}
                     type="button"
-                    onClick={() => markOne(n)}
+                    onClick={() => {
+                      markOne(n);
+                      // Pending-slip summary opens the Pending Alert list (admins only).
+                      if (n.type === "pending_slips" && user?.role === "admin") {
+                        setOpen(false);
+                        navigate("/admin/settings#pending-alert");
+                      }
+                    }}
                     data-testid={`notif-item-${n.id}`}
                     className={`w-full text-left flex items-start gap-3 px-4 sm:px-6 py-3 border-b border-slate-100 transition-colors ${
                       n.read ? "bg-white hover:bg-slate-50" : "bg-orange-50/40 hover:bg-orange-50"
