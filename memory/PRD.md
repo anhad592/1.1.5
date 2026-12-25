@@ -28,3 +28,5 @@
 - 2026-12-25: Slip column lines drawn by one overlay layer (run to totals, no jog); Rate + Per bold (preview/print/PDF).
 - 2026-12-25: Slip item rows (S.No, item name/code/desc, Qty, Rate, Per, Amt) all use .est-strong (700 + 0.4px text-stroke, 13px screen / 11px A5 print) for dark print.
 - 2026-12-25: Slip hides GST line (preview/print/PDF) when party price list bill_amount_required=false (e.g. MANCHANDA AUTO PARTS slip #2045). Not run through testing agent (user asked).
+- 2026-12-25: Daily Pending Alert now lists ALL dates (no 7-day limit) using Daily Report red rules: non-Ludhiana GR#/bags/pvt mark (bill no. in bill-number mode)/bill amt (if price list requires); Ludhiana bill amt only. 225 pending at time of change; #1767 NEERAJ (02 Dec) included.
+- 2026-12-25: Pending Alert card filter chips (All / GR# / Bags / Pvt mark-Bill no. / Bill amt) with counts; client-side filter in PendingAlertCard.jsx. Not run through testing agent (user asked).

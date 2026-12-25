@@ -1,4 +1,4 @@
-"""Evening email to the admin listing dispatch slips still missing GR number or bags."""
+"""Evening email to the admin listing every dispatch slip the Daily Report shows red (pending)."""
 from __future__ import annotations
 
 import html as _html
@@ -16,37 +16,52 @@ import emailer
 logger = logging.getLogger("pending_alert")
 IST = pytz.timezone("Asia/Kolkata")
 ALERT_HOUR, ALERT_MINUTE = 20, 0  # 8 PM IST, before the 9 PM backup
-LOOKBACK_DAYS = 7
 _LUDHIANA = re.compile(r"\bludhiana\b", re.I)
 
 
 async def build_pending(db) -> List[Dict[str, Any]]:
-    since = (datetime.now(timezone.utc) - timedelta(days=LOOKBACK_DAYS)).isoformat()
+    """Every slip (any date) that the Daily Report shows RED — same rules:
+    non-Ludhiana: GR#, bags, pvt mark (or bill number in bill-number mode),
+    bill amount (only when the party's price list needs it);
+    Ludhiana: bill amount only (when required)."""
     rows = await db.dispatches.find(
-        {"dispatched_at": {"$gte": since}, "blank_view": {"$ne": True}},
+        {"blank_view": {"$ne": True}},
         {"_id": 0, "slip_no": 1, "customer_id": 1, "customer_name": 1, "dispatched_at": 1,
-         "gr_number": 1, "bag_count": 1, "customer_city": 1},
-    ).sort("dispatched_at", 1).to_list(5000)
+         "gr_number": 1, "bag_count": 1, "customer_city": 1, "bill_number": 1, "total_value": 1},
+    ).sort("dispatched_at", 1).to_list(100000)
     cids = list({r.get("customer_id") for r in rows if r.get("customer_id")})
     custs = {c["id"]: c for c in await db.customers.find(
-        {"id": {"$in": cids}}, {"_id": 0, "id": 1, "name": 1, "city": 1, "location": 1, "address": 1}
+        {"id": {"$in": cids}},
+        {"_id": 0, "id": 1, "name": 1, "city": 1, "location": 1, "address": 1,
+         "private_mark": 1, "bill_number_mode": 1, "price_list_id": 1},
     ).to_list(len(cids) or 1)}
+    pl_ids = list({c.get("price_list_id") for c in custs.values() if c.get("price_list_id")})
+    bill_req = {p["id"]: p.get("bill_amount_required", True) for p in await db.price_lists.find(
+        {"id": {"$in": pl_ids}}, {"_id": 0, "id": 1, "bill_amount_required": 1}).to_list(len(pl_ids) or 1)}
     out = []
     for r in rows:
         c = custs.get(r.get("customer_id"), {})
         hay = " | ".join(str(x or "") for x in (r.get("customer_city"), c.get("city"), c.get("location"), c.get("address")))
-        if _LUDHIANA.search(hay):  # Ludhiana parties need neither GR nor bags
-            continue
+        ludhiana = bool(_LUDHIANA.search(hay))
+        needs_bill = bool(bill_req.get(c.get("price_list_id"), True))
         missing = []
-        if not str(r.get("gr_number") or "").strip():
-            missing.append("GR#")
-        if not int(r.get("bag_count") or 0) > 0:
-            missing.append("bags")
+        if not ludhiana:
+            if not str(r.get("gr_number") or "").strip():
+                missing.append("GR#")
+            if not int(r.get("bag_count") or 0) > 0:
+                missing.append("bags")
+            if c.get("bill_number_mode"):
+                if not str(r.get("bill_number") or "").strip():
+                    missing.append("bill no.")
+            elif not str(c.get("private_mark") or "").strip():
+                missing.append("pvt mark")
+        if needs_bill and not float(r.get("total_value") or 0) > 0:
+            missing.append("bill amt")
         if missing:
             out.append({
                 "slip_no": r.get("slip_no"),
                 "party": c.get("name") or r.get("customer_name") or "—",
-                "date": datetime.fromisoformat(r["dispatched_at"]).astimezone(IST).strftime("%d %b"),
+                "date": datetime.fromisoformat(r["dispatched_at"]).astimezone(IST).strftime("%d %b %Y"),
                 "missing": missing,
             })
     return out
@@ -56,7 +71,7 @@ def _render(items: List[Dict[str, Any]]) -> tuple[str, str]:
     today = datetime.now(IST).strftime("%d %b %Y")
     if not items:
         return f"All slips complete · {today}", (
-            f"<p style='font-family:Arial'>No slips are missing GR number or bags in the last {LOOKBACK_DAYS} days.</p>")
+            f"<p style='font-family:Arial'>No pending slips — every slip is complete.</p>")
     trs = "".join(
         f"<tr><td style='padding:4px 10px;border-bottom:1px solid #eee'>#{_html.escape(str(i['slip_no']))}</td>"
         f"<td style='padding:4px 10px;border-bottom:1px solid #eee'>{_html.escape(i['date'])}</td>"
@@ -65,13 +80,13 @@ def _render(items: List[Dict[str, Any]]) -> tuple[str, str]:
         f"{', '.join(i['missing'])}</td></tr>" for i in items)
     body = (
         f"<div style='font-family:Arial;font-size:14px;color:#0f172a'>"
-        f"<p><b>{len(items)} slip{'s' if len(items) != 1 else ''}</b> still missing GR number or bags "
-        f"(last {LOOKBACK_DAYS} days).</p>"
+        f"<p><b>{len(items)} slip{'s' if len(items) != 1 else ''}</b> still pending "
+        f"(GR number, bags, pvt mark or bill amount missing).</p>"
         f"<table style='border-collapse:collapse;font-size:13px'><tr style='background:#f1f5f9;text-align:left'>"
         f"<th style='padding:6px 10px'>Slip</th><th style='padding:6px 10px'>Date</th>"
         f"<th style='padding:6px 10px'>Party</th><th style='padding:6px 10px'>Missing</th></tr>{trs}</table>"
         f"<p style='color:#64748b;font-size:12px'>Open Ledger → \"Show only incomplete slips\" to fill them in.</p></div>")
-    return f"{len(items)} slips pending GR / bags · {today}", body
+    return f"{len(items)} pending slips · {today}", body
 
 
 async def _recipient(db) -> str:
