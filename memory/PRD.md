@@ -33,3 +33,4 @@
 - 2026-12-25: Daily 'pending slips' notification in bell (type pending_slips, dedupe pending_slips:<IST day>, counts per missing kind; build_pending cached 60s in server._pending_slips_cached). Tap (admin) -> /admin/settings#pending-alert scrolls to Pending Alert card.
 - 2026-12-25: Pending Slips page /pending-slips (any signed-in user; GET /api/pending-slips, cached build_pending) — PendingAlertCard listOnly mode (no email/send). Bell 'pending_slips' notification opens it for everyone. Saving edits uses existing dispatch permissions.
 - 2026-12-25: APP_VERSION -> 1.1.5
+- 2026-12-25: Purchase Center + Vendor Ledger edit-purchase line items: phone layout stacks each line (full-width raw-material search, Qty/Unit/Rate below, labels); desktop suggestions no longer clipped (removed overflow-hidden).

@@ -547,8 +547,8 @@ export default function PurchaseCenter() {
               </div>
             </div>
 
-            {/* Line items */}
-            <div className="border border-slate-200 rounded-sm overflow-hidden">
+            {/* Line items — no overflow clipping so the material suggestions list can drop over the content below */}
+            <div className="border border-slate-200 rounded-sm">
               <div className="bg-slate-50 px-3 py-2 flex items-center justify-between">
                 <div className="text-[11px] uppercase tracking-wider font-bold text-slate-600 inline-flex items-center gap-2">
                   <Boxes className="w-3.5 h-3.5" /> Raw material line items
@@ -557,8 +557,9 @@ export default function PurchaseCenter() {
                   <Link to="/admin/raw-materials" className="text-[11px] text-[#E65100] underline">Add raw materials first</Link>
                 )}
               </div>
-              <table className="w-full text-sm">
-                <thead className="bg-white border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500 font-bold">
+              {/* Phone: each line stacks (full-width material search, Qty/Unit/Rate below). sm+: normal table. */}
+              <table className="w-full text-sm block sm:table">
+                <thead className="hidden sm:table-header-group bg-white border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500 font-bold">
                   <tr>
                     <th className="text-left px-3 py-2 w-[42%]">Raw material *</th>
                     <th className="text-left px-3 py-2 w-[14%]">Qty *</th>
@@ -568,7 +569,7 @@ export default function PurchaseCenter() {
                     <th className="w-8" />
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="block sm:table-row-group">
                   {form.items.map((it, idx) => {
                     const lineVal = Number(it.quantity || 0) * Number(it.rate || 0);
                     // FINAL rate-gating rule:
@@ -592,8 +593,9 @@ export default function PurchaseCenter() {
                             ? `From vendor price list "${vp.source_list}" — only admin can edit`
                             : "Only admin can set the rate"));
                     return (
-                      <tr key={idx} className="border-t border-slate-100 align-top" data-testid={`purchase-line-${idx}`}>
-                        <td className="px-2 py-1.5">
+                      <tr key={idx} className="border-t border-slate-100 align-top grid grid-cols-3 gap-x-2 gap-y-1 p-2 sm:table-row sm:p-0" data-testid={`purchase-line-${idx}`}>
+                        <td className="col-span-3 sm:px-2 sm:py-1.5">
+                          <div className="sm:hidden text-[10px] uppercase font-bold text-slate-500 mb-0.5">Raw material *</div>
                           <RawMaterialPicker
                             rawMaterials={rawMaterials}
                             value={it.raw_material_id}
@@ -602,20 +604,23 @@ export default function PurchaseCenter() {
                             testidPrefix={`purchase-line-${idx}`}
                           />
                         </td>
-                        <td className="px-2 py-1.5">
+                        <td className="sm:px-2 sm:py-1.5">
+                          <div className="sm:hidden text-[10px] uppercase font-bold text-slate-500 mb-0.5">Qty *</div>
                           <Input type="number" min="0" step="0.01" value={it.quantity}
                                  onChange={(e) => updateLine(idx, { quantity: e.target.value })}
                                  data-testid={`purchase-line-${idx}-qty`}
                                  className="no-spinner h-10 rounded-sm tabular-nums" />
                         </td>
-                        <td className="px-2 py-1.5">
+                        <td className="sm:px-2 sm:py-1.5">
+                          <div className="sm:hidden text-[10px] uppercase font-bold text-slate-500 mb-0.5">Unit</div>
                           <Input value={it.unit}
                                  onChange={(e) => updateLine(idx, { unit: e.target.value })}
                                  placeholder="kg / pcs"
                                  data-testid={`purchase-line-${idx}-unit`}
                                  className="h-10 rounded-sm" />
                         </td>
-                        <td className="px-2 py-1.5">
+                        <td className="sm:px-2 sm:py-1.5 min-w-0">
+                          <div className="sm:hidden text-[10px] uppercase font-bold text-slate-500 mb-0.5">Rate (₹) *</div>
                           <div className="relative">
                             <Input
                               type="number" min="0" step="0.01"
@@ -655,10 +660,11 @@ export default function PurchaseCenter() {
                             </div>
                           )}
                         </td>
-                        <td className="px-2 py-1.5 text-right tabular-nums font-bold text-slate-900">
+                        <td className="col-span-2 self-center sm:px-2 sm:py-1.5 sm:text-right tabular-nums font-bold text-slate-900">
+                          <span className="sm:hidden text-[10px] uppercase font-bold text-slate-500 mr-2">Line ₹</span>
                           {fmt(lineVal)}
                         </td>
-                        <td className="px-1 py-1.5 text-center">
+                        <td className="text-right sm:px-1 sm:py-1.5 sm:text-center">
                           <Button variant="ghost" size="icon"
                                   onClick={() => removeLine(idx)}
                                   data-testid={`purchase-line-${idx}-remove`}
@@ -670,9 +676,9 @@ export default function PurchaseCenter() {
                     );
                   })}
                 </tbody>
-                <tfoot>
-                  <tr className="bg-slate-50 border-t border-slate-200">
-                    <td colSpan={4} className="px-3 py-2">
+                <tfoot className="block sm:table-footer-group">
+                  <tr className="bg-slate-50 border-t border-slate-200 flex items-center sm:table-row">
+                    <td colSpan={4} className="px-3 py-2 flex-1">
                       <Button variant="outline" size="sm" onClick={addLine}
                               data-testid="purchase-add-line"
                               className="rounded-sm h-8">

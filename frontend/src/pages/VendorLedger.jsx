@@ -723,8 +723,9 @@ function EditPurchaseDialog({ open, purchase, onClose, onSaved }) {
             <div className="bg-slate-50 px-3 py-2 text-[11px] uppercase tracking-wider font-bold text-slate-600">
               Raw material line items
             </div>
-            <table className="w-full text-sm">
-              <thead className="bg-white border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500 font-bold">
+            {/* Phone: each line stacks; sm+: normal table. */}
+            <table className="w-full text-sm block sm:table">
+              <thead className="hidden sm:table-header-group bg-white border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500 font-bold">
                 <tr>
                   <th className="text-left px-3 py-2">Material</th>
                   <th className="text-left px-3 py-2 w-20">Qty</th>
@@ -734,14 +735,15 @@ function EditPurchaseDialog({ open, purchase, onClose, onSaved }) {
                   <th className="w-8" />
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="block sm:table-row-group">
                 {form.items.map((it, idx) => {
                   const vp = it.name ? vendorPrices[String(it.name).trim().toLowerCase()] : null;
                   // EditPurchaseDialog is admin-only → admin can edit any rate.
                   const lineVal = Number(it.quantity || 0) * Number(it.rate || 0);
                   return (
-                    <tr key={idx} className="border-t border-slate-100">
-                      <td className="px-2 py-1.5">
+                    <tr key={idx} className="border-t border-slate-100 grid grid-cols-3 gap-x-2 gap-y-1 p-2 sm:table-row sm:p-0">
+                      <td className="col-span-3 sm:px-2 sm:py-1.5">
+                        <div className="sm:hidden text-[10px] uppercase font-bold text-slate-500 mb-0.5">Material</div>
                         <RawMaterialPicker
                           rawMaterials={rawMaterials}
                           value={it.raw_material_id || rawMaterials.find((x) => x.name.trim().toLowerCase() === String(it.name || "").trim().toLowerCase())?.id}
@@ -755,7 +757,8 @@ function EditPurchaseDialog({ open, purchase, onClose, onSaved }) {
                           </div>
                         )}
                       </td>
-                      <td className="px-2 py-1.5">
+                      <td className="sm:px-2 sm:py-1.5">
+                        <div className="sm:hidden text-[10px] uppercase font-bold text-slate-500 mb-0.5">Qty</div>
                         <Input
                           type="number" min="0" step="0.01"
                           value={it.quantity}
@@ -764,7 +767,8 @@ function EditPurchaseDialog({ open, purchase, onClose, onSaved }) {
                           className="no-spinner h-9 rounded-sm tabular-nums"
                         />
                       </td>
-                      <td className="px-2 py-1.5">
+                      <td className="sm:px-2 sm:py-1.5">
+                        <div className="sm:hidden text-[10px] uppercase font-bold text-slate-500 mb-0.5">Unit</div>
                         <Input
                           value={it.unit}
                           onChange={(e) => update(idx, { unit: e.target.value })}
@@ -773,7 +777,8 @@ function EditPurchaseDialog({ open, purchase, onClose, onSaved }) {
                           className="h-9 rounded-sm"
                         />
                       </td>
-                      <td className="px-2 py-1.5">
+                      <td className="sm:px-2 sm:py-1.5">
+                        <div className="sm:hidden text-[10px] uppercase font-bold text-slate-500 mb-0.5">Rate ₹</div>
                         <Input
                           type="number" min="0" step="0.01"
                           value={it.rate}
@@ -784,10 +789,11 @@ function EditPurchaseDialog({ open, purchase, onClose, onSaved }) {
                           className="no-spinner h-9 rounded-sm tabular-nums"
                         />
                       </td>
-                      <td className="px-2 py-1.5 text-right tabular-nums font-bold text-slate-900">
+                      <td className="col-span-2 self-center sm:px-2 sm:py-1.5 sm:text-right tabular-nums font-bold text-slate-900">
+                        <span className="sm:hidden text-[10px] uppercase font-bold text-slate-500 mr-2">Line ₹</span>
                         ₹{fmt(lineVal)}
                       </td>
-                      <td className="px-1 py-1.5 text-center">
+                      <td className="text-right sm:px-1 sm:py-1.5 sm:text-center">
                         <Button variant="ghost" size="icon"
                                 onClick={() => removeLine(idx)}
                                 disabled={form.items.length === 1}
@@ -800,9 +806,9 @@ function EditPurchaseDialog({ open, purchase, onClose, onSaved }) {
                   );
                 })}
               </tbody>
-              <tfoot>
-                <tr className="bg-slate-50 border-t border-slate-200">
-                  <td colSpan={4} className="px-3 py-2">
+              <tfoot className="block sm:table-footer-group">
+                <tr className="bg-slate-50 border-t border-slate-200 flex items-center sm:table-row">
+                  <td colSpan={4} className="px-3 py-2 flex-1">
                     <Button variant="outline" size="sm" onClick={addLine}
                             data-testid="edit-purchase-add-line"
                             className="rounded-sm h-8">
