@@ -52,11 +52,16 @@
   #print-portal[data-page="a4"] tr { page-break-inside: avoid; }
   #print-portal[data-page="a5"] { width: 148mm !important; box-sizing: border-box !important; font-size: 10px !important; }
   #print-portal[data-page="a5"] #slip-print-area {
-    padding: 5mm !important;
-    border: 2px solid #000 !important;
+    padding: 0 !important;
+    border: none !important;
     box-sizing: border-box !important;
     min-height: 203mm !important;
+    display: flex !important;
+    flex-direction: column !important;
   }
+  /* Estimate-style slip: the form box fills the A5 page, item columns run to the totals */
+  #print-portal[data-page="a5"] #slip-print-area .est-box { flex: 1 1 auto !important; }
+  #print-portal[data-page="a5"] #slip-print-area .est-filler td { height: auto !important; }
   #print-portal[data-page="a5"] table { width: 100% !important; font-size: 10px !important; }
   #print-portal[data-page="a5"] td, #print-portal[data-page="a5"] th { padding: 3px 5px !important; }
   #print-portal[data-page="a5"] tr { page-break-inside: avoid; }

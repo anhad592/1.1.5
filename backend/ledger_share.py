@@ -787,374 +787,211 @@ def _slip_page_border(canvas, doc):
     canvas.restoreState()
 
 
+_ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+         "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"]
+_TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"]
+
+
+def _two_words(n: int) -> str:
+    if n < 20:
+        return _ONES[n]
+    return _TENS[n // 10] + (" " + _ONES[n % 10] if n % 10 else "")
+
+
+def number_to_words_in(num: Any) -> str:
+    """Indian-system words: 10400 -> 'Ten Thousand Four Hundred'."""
+    n = int(round(abs(float(num or 0))))
+    if n == 0:
+        return "Zero"
+    parts: List[str] = []
+    crore, n = divmod(n, 10000000)
+    lakh, n = divmod(n, 100000)
+    thousand, n = divmod(n, 1000)
+    if crore:
+        parts.append(f"{number_to_words_in(crore)} Crore")
+    if lakh:
+        parts.append(f"{_two_words(lakh)} Lakh")
+    if thousand:
+        parts.append(f"{_two_words(thousand)} Thousand")
+    if n:
+        h, r = divmod(n, 100)
+        parts.append(" ".join(x for x in [f"{_ONES[h]} Hundred" if h else "", _two_words(r) if r else ""] if x))
+    return " ".join(parts)
+
+
 def render_slip_pdf(payload: Dict[str, Any]) -> bytes:
-    """Build a print-friendly PDF for a Dispatch Slip. Mirrors the
-    HTML layout in DispatchLedger's Slip Preview Dialog.
+    """Build a print-friendly A5 PDF for a Dispatch Slip in the
+    'ESTIMATE (S)' format. Mirrors SlipPreviewDialog.jsx.
 
     payload keys:
-      slip_no, date, gr_number, party (dict), transport_name,
-      dispatched_by, items (list), bill_amount, cash_amount,
-      grand_total, total_pcs, gst, private_mark, bag_count, notes
+      slip_no, date, gr_number, gr_date, party (dict), transport_name,
+      items (list), bill_amount, cash_amount, line_amount, grand_total,
+      total_pcs, gst, private_mark, mark_label, bag_count, notes
     """
+    import re as _re
     slip_no = str(payload.get("slip_no") or "—")
     date = payload.get("date")
     gr_number = payload.get("gr_number") or ""
+    gr_date = payload.get("gr_date") or ""
     party = payload.get("party") or {}
-    # Ludhiana parties skip GR number, private mark, and no. of bags (local
-    # pickup — no LR paperwork). Frontend already blanks these in the slip
-    # preview and edit dialog; mirror that here so the PDF stays in sync.
-    # Match on city / location / address because operators sometimes type
-    # "LUDHIANA" into the address field instead of the city field.
-    import re as _re
-    _hay = " | ".join([
-        str(party.get("city") or ""),
-        str(party.get("location") or ""),
-        str(party.get("address") or ""),
-    ]).lower()
+    # Ludhiana parties skip GR number, private mark, and no. of bags.
+    _hay = " | ".join([str(party.get(k) or "") for k in ("city", "location", "address")]).lower()
     _is_ludhiana = bool(_re.search(r"\bludhiana\b", _hay))
-    if _is_ludhiana:
-        gr_number = ""
     transport_name = payload.get("transport_name") or ""
-    dispatched_by = payload.get("dispatched_by") or ""
     items: List[Dict[str, Any]] = payload.get("items") or []
     bill_required = payload.get("bill_amount_required") is not False
     bill_amount = float(payload.get("bill_amount") or 0)
     cash_amount = float(payload.get("cash_amount") or 0)
     grand_total = float(payload.get("grand_total") or 0)
-    total_pcs = payload.get("total_pcs") or 0
     gst = float(payload.get("gst") or 0)
     private_mark = payload.get("private_mark") or ""
+    mark_label = payload.get("mark_label") or "Pvt.Mark"
     bag_count = payload.get("bag_count") or 0
     if _is_ludhiana:
-        private_mark = ""
-        bag_count = 0
+        gr_number, gr_date, private_mark, bag_count = "", "", "", 0
     notes = payload.get("notes") or ""
     line_amount = float(payload.get("line_amount") or 0)
+    esc = lambda v: html.escape(str(v))  # noqa: E731
+    money = lambda v: f"{float(v or 0):,.2f}"  # noqa: E731
 
     buf = io.BytesIO()
+    margin = 5 * mm
     doc = SimpleDocTemplate(
-        buf,
-        pagesize=A5,
-        leftMargin=10 * mm,
-        rightMargin=10 * mm,
-        topMargin=10 * mm,
-        bottomMargin=10 * mm,
+        buf, pagesize=A5,
+        leftMargin=margin, rightMargin=margin, topMargin=margin, bottomMargin=margin,
         title=f"Dispatch Slip {slip_no}",
     )
+    # Frame has 6pt padding on every side.
+    W = A5[0] - 2 * margin - 12
+    H = A5[1] - 2 * margin - 12 - 3  # small safety so the form never spills to page 2
 
-    styles = getSampleStyleSheet()
-    # Override base fonts so inherited ParagraphStyles use DejaVu (₹ support)
-    for _n in ("Normal", "Heading1", "Heading2", "Heading3", "BodyText", "Italic"):
-        if _n in styles.byName:
-            styles[_n].fontName = DEFAULT_FONT
-    s_title = ParagraphStyle(
-        "s_title",
-        parent=styles["Heading1"],
-        fontName=DEFAULT_FONT_BOLD,
-        fontSize=16,
-        leading=20,
-        textColor=colors.black,
-    )
-    s_sub = ParagraphStyle(
-        "s_sub",
-        parent=styles["Normal"],
-        fontSize=8.5,
-        leading=11,
-        textColor=colors.black,
-    )
-    s_meta_right = ParagraphStyle(
-        "s_meta_right",
-        parent=styles["Normal"],
-        fontSize=9,
-        leading=12,
-        alignment=2,
-        textColor=colors.black,
-    )
-    s_lbl = ParagraphStyle(
-        "s_lbl",
-        parent=styles["Normal"],
-        fontName=DEFAULT_FONT_BOLD,
-        fontSize=7,
-        leading=9,
-        textColor=colors.black,
-    )
-    s_lblv = ParagraphStyle(
-        "s_lblv",
-        parent=styles["Normal"],
-        fontName=DEFAULT_FONT_BOLD,
-        fontSize=11,
-        leading=13,
-        textColor=colors.black,
-    )
-    s_lblv_r = ParagraphStyle(
-        "s_lblv_r",
-        parent=s_lblv,
-        alignment=2,
-    )
-    s_lbl_r = ParagraphStyle(
-        "s_lbl_r",
-        parent=s_lbl,
-        alignment=2,
-    )
-    s_note = ParagraphStyle(
-        "s_note",
-        parent=styles["Normal"],
-        fontSize=8,
-        leading=10,
-        textColor=colors.black,
-    )
-    tbl_head = ParagraphStyle(
-        "tbl_head",
-        parent=styles["Normal"],
-        fontName=DEFAULT_FONT_BOLD,
-        fontSize=7.5,
-        leading=10,
-        textColor=colors.black,
-    )
-    tbl_cell = ParagraphStyle(
-        "tbl_cell",
-        parent=styles["Normal"],
-        fontSize=9,
-        leading=11,
-        textColor=colors.black,
-    )
-    tbl_desc = ParagraphStyle(
-        "tbl_desc",
-        parent=styles["Normal"],
-        fontName=DEFAULT_FONT_BOLD,
-        fontSize=8.5,
-        leading=10,
-        textColor=colors.black,
-    )
+    base = getSampleStyleSheet()["Normal"]
 
-    story: List[Any] = []
+    def st(name, size=9, bold=False, align=0, leading=None):
+        return ParagraphStyle(name, parent=base, fontName=DEFAULT_FONT_BOLD if bold else DEFAULT_FONT,
+                              fontSize=size, leading=leading or size + 2.5, alignment=align, textColor=colors.black)
 
-    # ---- Header ----
-    right_meta_lines = [f"<b>Slip #:</b> {slip_no}"]
-    if date:
-        right_meta_lines.append(f"<b>Date:</b> {_fmt_date(date)}")
-    if gr_number:
-        right_meta_lines.append(f"<b>GR No.:</b> {gr_number}")
-    header_tbl = Table(
-        [[
-            [
-                Paragraph("Dispatch Slip", s_title),
-                Paragraph("Two-wheeler spare parts", s_sub),
-            ],
-            [Paragraph(l, s_meta_right) for l in right_meta_lines],
-        ]],
-        colWidths=["*", 55 * mm],
-    )
-    header_tbl.setStyle(
-        TableStyle([
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("LINEBELOW", (0, 0), (-1, -1), 1.4, colors.black),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-        ])
-    )
-    story.append(header_tbl)
-    story.append(Spacer(1, 6))
+    s_title = st("e_title", 15, True)
+    s_dup = st("e_dup", 8, True, 2)
+    s_party = st("e_party", 11, True)
+    s_bold = st("e_bold", 9, True)
+    s_norm = st("e_norm", 8.5)
+    s_head = st("e_head", 8.5, True, 1)
+    s_cell = st("e_cell", 8.5)
+    s_cell_b = st("e_cell_b", 8.5, True)
+    s_cell_r = st("e_cell_r", 8.5, False, 2)
+    s_cell_rb = st("e_cell_rb", 8.5, True, 2)
+    s_cell_c = st("e_cell_c", 8.5, False, 1)
+    s_big = st("e_big", 12, True)
+    s_tot = st("e_tot", 9.5, True)
+    s_tot_r = st("e_tot_r", 9.5, True, 2)
+    s_gt = st("e_gt", 9.5, True)
+    s_gt_r = st("e_gt_r", 10.5, True, 2)
+    pad = [("LEFTPADDING", (0, 0), (-1, -1), 5), ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+           ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3)]
+    LW = 1.2
 
-    # ---- Party / Transport ----
-    party_lines = [
-        Paragraph("PARTY", s_lbl),
-        Paragraph(str(party.get("name") or "—"), s_lblv),
-    ]
-    if party.get("phone"):
-        party_lines.append(Paragraph(f"Phone: {party.get('phone')}", s_note))
-    addr = ", ".join(
-        [x for x in [party.get("city"), party.get("location")] if x]
-    )
-    if addr:
-        party_lines.append(Paragraph(addr, s_note))
+    # ---- Title ----
+    t_title = Table([[Paragraph("ESTIMATE (S)", s_title), Paragraph("Duplicate Copy", s_dup)]], colWidths=[W * 0.6, W * 0.4])
+    t_title.setStyle(TableStyle(pad + [("BOX", (0, 0), (-1, -1), LW, colors.black), ("VALIGN", (0, 0), (-1, -1), "BOTTOM")]))
+
+    # ---- Party / Date ----
+    party_cell = [Paragraph(f"M/S {esc(party.get('name') or '—').upper()}", s_party)]
+    city = ", ".join([x for x in [party.get("city"), party.get("location")] if x])
+    if city:
+        party_cell.append(Paragraph(esc(city).upper(), s_bold))
     if party.get("address"):
-        party_lines.append(Paragraph(str(party.get("address")), s_note))
+        party_cell.append(Paragraph(esc(party.get("address")), s_norm))
+    if party.get("phone"):
+        party_cell.append(Paragraph(f"Ph: {esc(party.get('phone'))}", s_norm))
+    date_cell = [Paragraph(f"Date: <font size='11.5'><b>{_fmt_date(date) if date else '—'}</b></font>", s_norm),
+                 Paragraph(f"Slip No.: <b>{esc(slip_no)}</b>", s_norm)]
+    t_party = Table([[party_cell, date_cell]], colWidths=[W - 48 * mm, 48 * mm])
+    t_party.setStyle(TableStyle(pad + [("BOX", (0, 0), (-1, -1), LW, colors.black),
+                                       ("LINEBEFORE", (1, 0), (1, 0), LW, colors.black),
+                                       ("VALIGN", (0, 0), (-1, -1), "TOP")]))
 
-    transport_lines = [
-        Paragraph("TRANSPORT", s_lbl_r),
-        Paragraph(str(transport_name or "—"), s_lblv_r),
-    ]
-
-    party_tbl = Table(
-        [[party_lines, transport_lines]],
-        colWidths=["*", "*"],
-    )
-    party_tbl.setStyle(
-        TableStyle([
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-        ])
-    )
-    story.append(party_tbl)
-    story.append(Spacer(1, 4))
-
-    # ---- Items table ----
-    data: List[List[Any]] = [[
-        Paragraph("ITEM", tbl_head),
-        Paragraph("QTY", tbl_head),
-        Paragraph("NET ₹", tbl_head),
-        Paragraph("TOTAL", tbl_head),
-    ]]
-    for it in items:
+    # ---- Items ----
+    cw = [11 * mm, None, 13 * mm, 15 * mm, 10 * mm, 22 * mm]
+    cw[1] = W - sum(c for c in cw if c)
+    rows: List[List[Any]] = [[Paragraph(h, s_head if h != "S.No." else st("e_sno", 7.5, True, 1)) for h in ("S.No.", "ITEM'S", "QTY.", "Rate", "Per", "AMT.")]]
+    for i, it in enumerate(items, 1):
         qty = float(it.get("quantity") or 0)
-        unit = float(it.get("unit_price") or 0)
-        net = float(it.get("net_unit_price") or unit)
+        net = float(it.get("net_unit_price") or it.get("unit_price") or 0)
         line = float(it.get("line_value") or (net * qty))
-        _code = str(it.get("item_code") or "").strip()
-        _nm = html.escape(str(it.get("item_name") or "—"))
-        item_cell = [Paragraph(f"<b>[{html.escape(_code)}]</b> {_nm}" if _code else _nm, tbl_desc)]
+        code = str(it.get("item_code") or "").strip()
+        nm = esc(it.get("item_name") or "—")
+        name_cell = [Paragraph(f"[{esc(code)}] {nm}" if code else nm, s_cell_b)]
         if it.get("description"):
-            item_cell.append(
-                Paragraph(
-                    str(it.get("description")).upper(),
-                    ParagraphStyle(
-                        "it_desc",
-                        parent=tbl_cell,
-                        fontName=DEFAULT_FONT_BOLD,
-                        fontSize=8.5,
-                        leading=10,
-                    ),
-                )
-            )
-        data.append([
-            item_cell,
-            Paragraph(f"<b>{_fmt_num(qty)}</b>", tbl_cell),
-            Paragraph(f"<b>{_fmt_num(net)}</b>", tbl_cell),
-            Paragraph(
-                f'<font color="#000000"><b>{_fmt_num(line)}</b></font>',
-                tbl_cell,
-            ),
-        ])
-    # Footer rows
-    data.append([
-        Paragraph("<b>Total amount</b>", tbl_head),
-        "",
-        "",
-        Paragraph(f"<b>₹{_fmt_num(line_amount)}</b>", tbl_cell),
-    ])
-    data.append([
-        Paragraph("<b>GST</b>", tbl_head),
-        "",
-        "",
-        Paragraph(f"<b>₹{_fmt_num(gst)}</b>", tbl_cell),
-    ])
-    data.append([
-        Paragraph("<b>Grand Total</b>", tbl_head),
-        Paragraph(f"<b>{_fmt_num(total_pcs)}</b>", tbl_cell),
-        "",
-        Paragraph(
-            f'<font color="#000000" size="11"><b>₹{_fmt_num(grand_total)}/-</b></font>',
-            tbl_cell,
-        ),
-    ])
+            name_cell.append(Paragraph(esc(it.get("description")).upper(), s_cell_b))
+        rows.append([Paragraph(str(i), s_cell_c), name_cell, Paragraph(f"<b>{_fmt_num(qty)}</b>", s_cell_r),
+                     Paragraph(f"{net:.2f}", s_cell_r), Paragraph("PCS", s_cell_c), Paragraph(f"{line:.2f}", s_cell_rb)])
 
-    n_items = len(items)
-    col_widths = ["*", 14 * mm, 18 * mm, 26 * mm]
-    itbl = Table(data, colWidths=col_widths, repeatRows=1)
-    row_style_cmds = [
-        ("GRID", (0, 0), (-1, -1), 0.4, colors.black),
-        ("BACKGROUND", (0, 0), (-1, 0), colors.white),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("LEFTPADDING", (0, 0), (-1, -1), 4),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-        ("TOPPADDING", (0, 0), (-1, -1), 4),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-        ("ALIGN", (1, 0), (3, -1), "RIGHT"),
-        # Grand total row highlight
-        ("BACKGROUND", (0, 1 + n_items + 2), (-1, 1 + n_items + 2), colors.white),
-        ("LINEABOVE", (0, 1 + n_items + 2), (-1, 1 + n_items + 2), 1.2, colors.black),
-        # Total amount / GST rows – span first 3 cols for the label
-        ("SPAN", (0, 1 + n_items), (2, 1 + n_items)),
-        ("SPAN", (0, 1 + n_items + 1), (2, 1 + n_items + 1)),
-        ("BACKGROUND", (0, 1 + n_items), (-1, 1 + n_items + 1), colors.white),
-        ("ALIGN", (0, 1 + n_items), (2, 1 + n_items + 1), "LEFT"),
-    ]
-    itbl.setStyle(TableStyle(row_style_cmds))
-    story.append(itbl)
-    story.append(Spacer(1, 8))
+    def items_table(filler_h: float) -> Table:
+        data = rows + ([["", "", "", "", "", ""]] if filler_h > 0 else [])
+        heights = [None] * len(rows) + ([filler_h] if filler_h > 0 else [])
+        t = Table(data, colWidths=cw, rowHeights=heights, repeatRows=1)
+        t.setStyle(TableStyle(pad + [
+            ("BOX", (0, 0), (-1, -1), LW, colors.black),
+            ("LINEBELOW", (0, 0), (-1, 0), LW, colors.black),
+            ("INNERGRID", (0, 0), (-1, 0), 0.6, colors.black),
+            *[("LINEAFTER", (c, 0), (c, -1), 0.6, colors.black) for c in range(5)],
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LEFTPADDING", (0, 0), (0, -1), 1), ("RIGHTPADDING", (0, 0), (0, -1), 1),
+        ]))
+        return t
 
-    # ---- Bill/Cash and Private mark/Bags boxes ----
-    # Hide the CASH AMOUNT row entirely when the bill amount already covers
-    # the full GST-inclusive grand total (cash is 0 within a ±₹2 tolerance).
-    _left_rows = [
-        [Paragraph("BILL AMOUNT", s_lbl), Paragraph(f"<b>₹{_fmt_num(bill_amount)}/-</b>", s_lblv_r)],
-    ]
-    if float(cash_amount or 0) > 2:
-        _left_rows.append(
-            [Paragraph("CASH AMOUNT", s_lbl), Paragraph(f"<b>₹{_fmt_num(cash_amount)}/-</b>", s_lblv_r)]
-        )
-    left_box = Table(
-        _left_rows,
-        colWidths=[33 * mm, 33 * mm],
-    )
-    left_box.setStyle(
-        TableStyle([
-            ("BOX", (0, 0), (-1, -1), 0.8, colors.black),
-            ("INNERGRID", (0, 0), (-1, -1), 0.4, colors.black),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 6),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
-            ("TOPPADDING", (0, 0), (-1, -1), 5),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-        ])
-    )
-    right_box = Table(
-        [
-            [Paragraph("PRIVATE MARK", s_lbl), Paragraph(f"<b>{private_mark or '—'}</b>", s_lblv_r)],
-            [Paragraph("NO. OF BAGS", s_lbl), Paragraph(f"<b>{bag_count if bag_count else '—'}</b>", s_lblv_r)],
-        ],
-        colWidths=[33 * mm, 25 * mm],
-    )
-    right_box.setStyle(
-        TableStyle([
-            ("BOX", (0, 0), (-1, -1), 0.8, colors.black),
-            ("INNERGRID", (0, 0), (-1, -1), 0.4, colors.black),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 6),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
-            ("TOPPADDING", (0, 0), (-1, -1), 5),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-        ])
-    )
-    if not bill_required:
-        # Price list says no bill amount — drop the Bill/Cash box.
-        box_row = Table([["", ""]] if _is_ludhiana else [[right_box, ""]], colWidths=[68 * mm, "*"])
-    elif _is_ludhiana:
-        # For Ludhiana parties the private-mark/bag-count box is omitted
-        # entirely — the Bill/Cash box sits alone on this row.
-        box_row = Table([[left_box, ""]], colWidths=[68 * mm, "*"])
-    else:
-        box_row = Table([[left_box, right_box]], colWidths=[68 * mm, "*"])
-    box_row.setStyle(
-        TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP")])
-    )
-    story.append(box_row)
+    # ---- Footer: GR / transport / mark / bags + bill/cash | totals ----
+    right_w = 47 * mm
+    left_lines: List[Any] = []
+    if not _is_ludhiana:
+        gr_txt = esc(gr_number) if gr_number else "—"
+        if gr_date:
+            gr_txt += f"&nbsp;&nbsp;/&nbsp;&nbsp;{_fmt_date(gr_date)}"
+        left_lines.append(Paragraph(f"G.R.No.&nbsp;&nbsp;{gr_txt}", s_norm))
+    left_lines.append(Paragraph(f"Transport&nbsp;&nbsp;<b>{esc(transport_name or '—').upper()}</b>", s_norm))
+    if not _is_ludhiana:
+        left_lines.append(Paragraph(f"{esc(mark_label)}&nbsp;&nbsp;<font size='12'><b>{esc(private_mark or '—')}</b></font>", st("e_mark", 8.5, leading=15)))
+        left_lines.append(Paragraph(f"Bags&nbsp;&nbsp;<b>{_fmt_num(bag_count) if bag_count else '—'}</b>", s_norm))
+    left_rows: List[List[Any]] = [[left_lines]]
+    if bill_required:
+        bc = [[Paragraph("BILL AMOUNT", s_tot), Paragraph(money(bill_amount), s_tot_r)]]
+        if cash_amount > 2:
+            bc.append([Paragraph("CASH AMOUNT", s_tot), Paragraph(money(cash_amount), s_tot_r)])
+        bct = Table(bc, colWidths=[(W - right_w) * 0.55, (W - right_w) * 0.45 - 10])
+        bct.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                                 ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 1)]))
+        left_rows.append([bct])
+    left_t = Table(left_rows, colWidths=[W - right_w])
+    left_t.setStyle(TableStyle(pad + ([("LINEABOVE", (0, 1), (-1, 1), LW, colors.black)] if bill_required else [])))
 
+    right_t = Table([
+        [Paragraph("TOTAL", s_tot), Paragraph(money(line_amount), s_tot_r)],
+        [Paragraph("GST", s_tot), Paragraph(money(gst), s_tot_r)],
+        [Paragraph("G.&nbsp;TOTAL", s_gt), Paragraph(money(grand_total), s_gt_r)],
+    ], colWidths=[right_w * 0.48, right_w * 0.52])
+    right_t.setStyle(TableStyle(pad + [("LINEABOVE", (0, 2), (-1, 2), LW, colors.black)]))
+
+    t_foot = Table([[left_t, right_t]], colWidths=[W - right_w, right_w])
+    t_foot.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), LW, colors.black),
+                                ("LINEBEFORE", (1, 0), (1, 0), LW, colors.black),
+                                ("VALIGN", (0, 0), (0, 0), "TOP"), ("VALIGN", (1, 0), (1, 0), "BOTTOM"),
+                                ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                                ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+
+    words = [[Paragraph(f"Rs.{number_to_words_in(grand_total)} Only", s_cell)]]
     if notes:
-        story.append(Spacer(1, 6))
-        story.append(
-            Paragraph(
-                f"<b>Notes:</b> <i>{notes}</i>",
-                s_note,
-            )
-        )
+        words.append([Paragraph(f"<b>Notes:</b> <i>{esc(notes)}</i>", s_norm)])
+    t_words = Table(words, colWidths=[W])
+    t_words.setStyle(TableStyle(pad + [("BOX", (0, 0), (-1, -1), LW, colors.black),
+                                       ("LINEBELOW", (0, 0), (-1, -2), 0.6, colors.black)]))
 
-    # ---- Signature ----
-    story.append(Spacer(1, 24))
-    story.append(
-        Paragraph(
-            "Customer signature: ____________________",
-            ParagraphStyle(
-                "sig_slip",
-                parent=styles["Normal"],
-                fontSize=9,
-                leading=12,
-                textColor=colors.black,
-            ),
-        )
-    )
-
-    doc.build(story, onFirstPage=_slip_page_border, onLaterPages=_slip_page_border)
+    # Stretch the item columns so the form fills the A5 page (like the printed pad).
+    used = sum(t.wrap(W, H)[1] for t in (t_title, t_party, t_foot, t_words))
+    items_h = items_table(0).wrap(W, H)[1]
+    filler = H - used - items_h
+    story: List[Any] = [t_title, t_party, items_table(filler if filler > 4 else 0), t_foot, t_words]
+    doc.build(story)
     return buf.getvalue()
 
 

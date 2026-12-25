@@ -8758,6 +8758,8 @@ class SlipSharePayload(BaseModel):
     slip_no: Optional[str] = None
     date: Optional[str] = None
     gr_number: Optional[str] = None
+    gr_date: Optional[str] = None
+    mark_label: Optional[str] = None
     party: Optional[LedgerPartyIn] = None
     transport_name: Optional[str] = None
     dispatched_by: Optional[str] = None

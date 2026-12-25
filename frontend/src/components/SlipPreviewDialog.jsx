@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/dialog";
 import { X, Printer, FileText } from "lucide-react";
 import ShareDocumentButtons from "@/components/ShareDocumentButtons";
+import { amountInWords } from "@/lib/numWords";
 
 const fmtINR = (v) => Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
@@ -91,177 +92,132 @@ export default function SlipPreviewDialog({ slipRow, party, onClose, autoPrint =
                 data-testid="slip-fit-wrapper"
               >
               <div id="slip-print-area" className="px-6 py-5 print-target bg-white">
-                {/* Slip header */}
-                <div className="flex items-start justify-between border-b-2 border-slate-900 pb-3 mb-3">
-                  <div>
-                    <div className="font-heading text-xl font-extrabold text-slate-900 leading-tight">Dispatch Slip</div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">Two-wheeler spare parts</div>
-                  </div>
-                  <div className="text-right text-[11px] text-slate-700">
-                    <div><span className="font-bold">Slip #:</span> <span className="font-mono">{slipRow.raw.slip_no ?? slipRow.id.slice(0,8).toUpperCase()}</span></div>
-                    <div><span className="font-bold">Date:</span> {fmtDateOnly(slipRow.when)}</div>
-                    {slipRow.raw.gr_number && !isLudhianaSlip && (
-                      <div><span className="font-bold">GR No.:</span> <span className="font-mono">{slipRow.raw.gr_number}</span></div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Party info */}
-                <div className="grid grid-cols-2 gap-3 text-[12px] text-slate-800 mb-4">
-                  <div>
-                    <div className="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Party</div>
-                    <div className="font-bold text-slate-900">{slipRow.raw.customer_name || party?.name || "—"}</div>
-                    {party?.phone && <div className="text-[11px]">📞 {party.phone}</div>}
-                    {party?.city && <div className="text-[11px]">📍 {[party.city, party.location].filter(Boolean).join(", ")}</div>}
-                    {party?.address && <div className="text-[11px] text-slate-500">{party.address}</div>}
-                  </div>
-                  <div className="text-right">
-                    <div className="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Transport</div>
-                    <div className="font-bold text-slate-900">{slipRow.raw.transport_name || party?.transport_name || "—"}</div>
-                  </div>
-                </div>
-
-                {/* Items table */}
-                <table className="w-full text-[12px] border border-slate-300 mb-3">
-                  <thead>
-                    <tr className="bg-slate-100 text-[10px] uppercase tracking-wider text-slate-700 font-bold">
-                      <th className="border border-slate-300 px-2 py-1.5 text-left">Item</th>
-                      <th className="border border-slate-300 px-2 py-1.5 text-right w-14">Qty</th>
-                      <th className="border border-slate-300 px-2 py-1.5 text-right w-20">Net ₹</th>
-                      <th className="border border-slate-300 px-2 py-1.5 text-right w-24">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(slipRow.raw.items || []).map((it, i) => {
-                      const qty = Number(it.quantity || 0);
-                      const unit = Number(it.unit_price || 0);
-                      const net = Number(it.net_unit_price || unit);
-                      const line = Number(it.line_value || (net * qty));
-                      return (
-                        <tr key={i} className="align-top">
-                          <td className="border border-slate-300 px-2 py-1.5">
-                            <div className="font-bold text-slate-900">
-                              {codes[it.item_id] && (
-                                <span className="font-mono-num mr-1.5 text-slate-700" data-testid={`slip-item-code-${i}`}>[{codes[it.item_id]}]</span>
-                              )}
-                              {it.item_name}
-                            </div>
-                            {it.description && (
-                              <div className="font-bold text-slate-900 uppercase mt-0.5" data-testid={`slip-item-desc-${i}`}>
-                                {it.description}
-                              </div>
-                            )}
-                          </td>
-                          <td className="border border-slate-300 px-2 py-1.5 text-right tabular-nums font-bold">{qty}</td>
-                          <td className="border border-slate-300 px-2 py-1.5 text-right tabular-nums font-bold">{fmtINR(net)}</td>
-                          <td className="border border-slate-300 px-2 py-1.5 text-right tabular-nums font-bold text-[#E65100]">{fmtINR(line)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                  {(() => {
-                    const billAmount = Number(slipRow.raw.total_value || 0);
-                    const lineAmount = (slipRow.raw.items || []).reduce((s, it) => {
-                      const qty = Number(it.quantity || 0);
-                      const net = Number(it.net_unit_price || it.unit_price || 0);
-                      return s + (Number(it.line_value) || net * qty);
-                    }, 0);
-                    // GST is the 18% portion of a GST-inclusive bill amount.
-                    // Using exact ratio (18/118) instead of the truncated 0.1526 approximation
-                    // avoids the ~₹16 drift on ~₹2.8L bills.
-                    const gst = Math.round((billAmount * 18) / 118);
-                    const grandTotal = Math.round(lineAmount + gst);
-                    return (
-                      <tfoot>
-                        <tr className="bg-slate-50 border-t border-slate-300">
-                          <td className="border border-slate-300 px-2 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-700" colSpan={3}>
-                            Total amount
-                          </td>
-                          <td className="border border-slate-300 px-2 py-1.5 text-right tabular-nums font-bold text-slate-900">
-                            ₹{fmtINR(lineAmount)}
-                          </td>
-                        </tr>
-                        <tr className="bg-slate-50">
-                          <td className="border border-slate-300 px-2 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-700" colSpan={3}>
-                            GST
-                          </td>
-                          <td className="border border-slate-300 px-2 py-1.5 text-right tabular-nums font-bold text-slate-900">
-                            ₹{gst.toLocaleString("en-IN")}
-                          </td>
-                        </tr>
-                        <tr className="bg-orange-50 border-t-2 border-orange-300">
-                          <td className="border border-slate-300 px-2 py-2 text-xs font-bold uppercase tracking-wider">Grand Total</td>
-                          <td className="border border-slate-300 px-2 py-2 text-right tabular-nums font-extrabold">{slipRow.raw.total_pcs || 0}</td>
-                          <td className="border border-slate-300"></td>
-                          <td className="border border-slate-300 px-2 py-2 text-right tabular-nums font-extrabold text-[#E65100] text-base">
-                            ₹{grandTotal.toLocaleString("en-IN")}/-
-                          </td>
-                        </tr>
-                      </tfoot>
-                    );
-                  })()}
-                </table>
-
-                {/* Bill amount + Cash amount grouped in a single bordered box */}
                 {(() => {
+                  const items = slipRow.raw.items || [];
                   const billAmount = Number(slipRow.raw.total_value || 0);
-                  const lineAmount = (slipRow.raw.items || []).reduce((s, it) => {
+                  const lineAmount = items.reduce((s, it) => {
                     const qty = Number(it.quantity || 0);
                     const net = Number(it.net_unit_price || it.unit_price || 0);
                     return s + (Number(it.line_value) || net * qty);
                   }, 0);
+                  // GST is the 18% portion of a GST-inclusive bill amount (exact 18/118 ratio).
                   const gst = Math.round((billAmount * 18) / 118);
                   const grandTotal = Math.round(lineAmount + gst);
                   const cashAmount = Math.max(0, grandTotal - billAmount);
-                  const privateMark = party?.private_mark || "";
                   const billMode = !!party?.bill_number_mode;
-                  const billNo = slipRow.raw.bill_number || "";
+                  const markValue = billMode ? (slipRow.raw.bill_number || "") : (party?.private_mark || "");
                   const bagCount = Number(slipRow.raw.bag_count || 0);
+                  const grNo = !isLudhianaSlip ? (slipRow.raw.gr_number || "") : "";
+                  const grDate = !isLudhianaSlip && slipRow.raw.gr_date ? fmtDateOnly(slipRow.raw.gr_date) : "";
+                  const city = [party?.city || slipRow.raw.customer_city, party?.location].filter(Boolean).join(", ");
+                  const cell = "border-x border-black px-2";
                   return (
-                    <div className="flex flex-wrap items-start gap-3 mb-3">
-                      {billRequired && (
-                      <div className="inline-block border-2 border-slate-400 rounded-sm divide-y divide-slate-300" data-testid="slip-bill-cash-box">
-                        <div className="px-3 py-2 flex items-center justify-between gap-6">
-                          <span className="text-xs font-bold uppercase tracking-wider text-slate-700">Bill amount</span>
-                          <span className="tabular-nums font-bold text-slate-900">₹{fmtINR(billAmount)}/-</span>
-                        </div>
-                        {/* Hide "Cash amount" when it is nil — i.e. when the bill
-                            amount already equals (or covers) total + 18% GST, so
-                            there is no cash component to print (±₹2 tolerance). */}
-                        {cashAmount > 2 && (
-                          <div className="px-3 py-2 flex items-center justify-between gap-6">
-                            <span className="text-xs font-bold uppercase tracking-wider text-slate-700">Cash amount</span>
-                            <span className="tabular-nums font-bold text-slate-900">₹{cashAmount.toLocaleString("en-IN")}/-</span>
-                          </div>
-                        )}
+                    <div className="est-box border-2 border-black text-[12px] text-black flex flex-col" data-testid="slip-estimate-box">
+                      {/* Title row */}
+                      <div className="flex items-end justify-between border-b-2 border-black px-3 py-1.5">
+                        <div className="font-heading text-xl font-extrabold tracking-wide" data-testid="slip-title">ESTIMATE (S)</div>
+                        <div className="text-[11px] font-semibold">Duplicate Copy</div>
                       </div>
-                      )}
-                      {/* Private Mark (or Bill Number) + No. of Bags — hidden for Ludhiana parties */}
-                      {!isLudhianaSlip && (
-                        <div className="inline-block border-2 border-slate-400 rounded-sm divide-y divide-slate-300" data-testid="slip-mark-bags-box">
-                          <div className="px-3 py-2 flex items-center justify-between gap-6">
-                            <span className="text-xs font-bold uppercase tracking-wider text-slate-700">{billMode ? "Bill number" : "Private mark"}</span>
-                            <span className="font-bold text-slate-900" data-testid="slip-private-mark">{(billMode ? billNo : privateMark) || "—"}</span>
+                      {/* Party + date */}
+                      <div className="grid grid-cols-[1fr_auto] border-b-2 border-black">
+                        <div className="px-3 py-2">
+                          <div className="font-extrabold text-[14px] uppercase" data-testid="slip-party-name">M/S {slipRow.raw.customer_name || party?.name || "—"}</div>
+                          {city && <div className="font-bold uppercase">{city}</div>}
+                          {party?.address && <div className="text-[11px]">{party.address}</div>}
+                          {party?.phone && <div className="text-[11px]">Ph: {party.phone}</div>}
+                        </div>
+                        <div className="border-l-2 border-black px-3 py-2 min-w-[150px]">
+                          <div className="flex gap-2 items-baseline"><span className="font-semibold">Date:</span><span className="font-extrabold text-[15px]" data-testid="slip-date">{fmtDateOnly(slipRow.when)}</span></div>
+                          <div className="flex gap-2 items-baseline mt-0.5"><span className="font-semibold">Slip No.:</span><span className="font-mono font-bold" data-testid="slip-number">{slipRow.raw.slip_no ?? slipRow.id.slice(0,8).toUpperCase()}</span></div>
+                        </div>
+                      </div>
+                      {/* Items */}
+                      <div className="est-items flex-1 flex flex-col">
+                        <table className="w-full h-full border-collapse text-[12px] flex-1">
+                          <thead>
+                            <tr className="font-semibold border-b-2 border-black">
+                              <th className="border-r border-black px-1 py-1 w-10 text-center">S.No.</th>
+                              <th className="border-r border-black px-2 py-1 text-center">ITEM'S</th>
+                              <th className="border-r border-black px-2 py-1 w-14 text-right">QTY.</th>
+                              <th className="border-r border-black px-2 py-1 w-16 text-right">Rate</th>
+                              <th className="border-r border-black px-1 py-1 w-10 text-center">Per</th>
+                              <th className="px-2 py-1 w-24 text-right">AMT.</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {items.map((it, i) => {
+                              const qty = Number(it.quantity || 0);
+                              const net = Number(it.net_unit_price || it.unit_price || 0);
+                              const line = Number(it.line_value || (net * qty));
+                              return (
+                                <tr key={i} className="align-top" data-testid={`slip-item-row-${i}`}>
+                                  <td className={`${cell} border-l-0 pt-1.5 text-center`}>{i + 1}</td>
+                                  <td className={`${cell} pt-1.5`}>
+                                    <div className="font-bold">
+                                      {codes[it.item_id] && (
+                                        <span className="font-mono-num mr-1.5" data-testid={`slip-item-code-${i}`}>[{codes[it.item_id]}]</span>
+                                      )}
+                                      {it.item_name}
+                                    </div>
+                                    {it.description && (
+                                      <div className="font-bold uppercase mt-0.5" data-testid={`slip-item-desc-${i}`}>{it.description}</div>
+                                    )}
+                                  </td>
+                                  <td className={`${cell} pt-1.5 text-right tabular-nums font-bold`}>{qty}</td>
+                                  <td className={`${cell} pt-1.5 text-right tabular-nums`}>{net.toFixed(2)}</td>
+                                  <td className={`${cell} pt-1.5 text-center text-[10px]`}>PCS</td>
+                                  <td className={`${cell} border-r-0 pt-1.5 text-right tabular-nums font-bold`}>{line.toFixed(2)}</td>
+                                </tr>
+                              );
+                            })}
+                            {/* Filler keeps the column lines running down to the totals */}
+                            <tr className="est-filler h-full">
+                              <td className={`${cell} border-l-0 h-[180px]`}></td><td className={cell}></td><td className={cell}></td>
+                              <td className={cell}></td><td className={cell}></td><td className={`${cell} border-r-0`}></td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      {/* Footer: transport/mark/bill-cash (left) + totals (right) */}
+                      <div className="grid grid-cols-[1fr_minmax(200px,42%)] border-t-2 border-black">
+                        <div className="border-r-2 border-black flex flex-col">
+                          <div className="px-3 py-1.5 space-y-0.5 text-[11px] flex-1">
+                            {!isLudhianaSlip && (
+                              <div className="flex gap-2" data-testid="slip-gr"><span className="w-16">G.R.No.</span><span className="font-mono">{grNo || "—"}</span>{grDate && <span className="ml-auto">/ {grDate}</span>}</div>
+                            )}
+                            <div className="flex gap-2"><span className="w-16 shrink-0">Transport</span><span className="font-bold uppercase" data-testid="slip-transport">{slipRow.raw.transport_name || party?.transport_name || "—"}</span></div>
+                            {!isLudhianaSlip && (
+                              <>
+                                <div className="flex gap-2 items-baseline"><span className="w-16 shrink-0">{billMode ? "Bill No." : "Pvt.Mark"}</span><span className="font-extrabold text-[15px]" data-testid="slip-private-mark">{markValue || "—"}</span></div>
+                                <div className="flex gap-2"><span className="w-16 shrink-0">Bags</span><span className="font-bold tabular-nums" data-testid="slip-bag-count">{bagCount > 0 ? bagCount : "—"}</span></div>
+                              </>
+                            )}
                           </div>
-                          <div className="px-3 py-2 flex items-center justify-between gap-6">
-                            <span className="text-xs font-bold uppercase tracking-wider text-slate-700">No. of bags</span>
-                            <span className="tabular-nums font-bold text-slate-900" data-testid="slip-bag-count">{bagCount > 0 ? bagCount : "—"}</span>
-                          </div>
+                          {billRequired && (
+                            <div className="border-t-2 border-black px-3 py-1.5 font-extrabold uppercase text-[12px]" data-testid="slip-bill-cash-box">
+                              <div className="flex justify-between gap-4"><span>Bill Amount</span><span className="tabular-nums">{fmtINR(billAmount)}.00</span></div>
+                              {cashAmount > 2 && (
+                                <div className="flex justify-between gap-4"><span>Cash Amount</span><span className="tabular-nums">{cashAmount.toLocaleString("en-IN")}.00</span></div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex flex-col font-extrabold text-[12px]">
+                          <div className="flex justify-between px-3 py-1.5"><span>TOTAL</span><span className="tabular-nums" data-testid="slip-total">{lineAmount.toFixed(2)}</span></div>
+                          <div className="flex justify-between px-3 py-1.5 flex-1"><span>GST</span><span className="tabular-nums" data-testid="slip-gst">{gst.toFixed(2)}</span></div>
+                          <div className="flex justify-between px-3 py-1.5 border-t-2 border-black text-[14px]"><span>G. TOTAL</span><span className="tabular-nums" data-testid="slip-grand-total">{grandTotal.toLocaleString("en-IN")}.00</span></div>
+                        </div>
+                      </div>
+                      {/* Amount in words */}
+                      <div className="border-t-2 border-black px-3 py-1.5 text-[12px]" data-testid="slip-amount-words">{amountInWords(grandTotal)}</div>
+                      {slipRow.raw.notes && (
+                        <div className="border-t border-black px-3 py-1 text-[11px] italic">
+                          <span className="font-bold not-italic">Notes:</span> {slipRow.raw.notes}
                         </div>
                       )}
                     </div>
                   );
                 })()}
-
-                {slipRow.raw.notes && (
-                  <div className="text-[11px] text-slate-600 italic border-t border-slate-200 pt-2">
-                    <span className="font-bold not-italic">Notes:</span> {slipRow.raw.notes}
-                  </div>
-                )}
-
-                <div className="mt-6 pt-3 border-t border-dashed border-slate-300 flex justify-between text-[10px] text-slate-500">
-                  <div>Customer signature: ____________________</div>
-                </div>
               </div>
               </div>
               </div>
@@ -309,6 +265,7 @@ export default function SlipPreviewDialog({ slipRow, party, onClose, autoPrint =
                         : (slipRow.raw.gr_number
                           ? String(slipRow.raw.gr_number)
                           : null),
+                      gr_date: isLudhianaShare ? null : (slipRow.raw.gr_date || null),
                       party: {
                         name: partyName,
                         phone: party?.phone || null,
@@ -350,6 +307,7 @@ export default function SlipPreviewDialog({ slipRow, party, onClose, autoPrint =
                             ? (slipRow.raw.bill_number || null)
                             : (party?.private_mark || null)),
                       bag_count: isLudhianaShare ? 0 : Number(slipRow.raw.bag_count || 0),
+                      mark_label: party?.bill_number_mode ? "Bill No." : "Pvt.Mark",
                       notes: slipRow.raw.notes != null && slipRow.raw.notes !== ""
                         ? String(slipRow.raw.notes)
                         : null,
