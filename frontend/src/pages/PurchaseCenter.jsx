@@ -383,8 +383,9 @@ export default function PurchaseCenter() {
       </div>
 
       <div className="border border-slate-200 rounded-sm overflow-hidden bg-white">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-600 font-bold">
+        {/* Phone: each purchase is a compact card (date + amount, vendor + bill #, then materials). sm+: table. */}
+        <table className="w-full text-sm block sm:table">
+          <thead className="hidden sm:table-header-group bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-600 font-bold">
             <tr>
               <th className="text-left px-3 py-2">Date</th>
               <th className="text-left px-3 py-2">Vendor</th>
@@ -393,7 +394,7 @@ export default function PurchaseCenter() {
               <th className="text-right px-3 py-2">Amount (₹)</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="block sm:table-row-group">
             {loading && (<tr><td colSpan={5} className="px-3 py-6 text-center text-slate-500">Loading…</td></tr>)}
             {!loading && filtered.length === 0 && (
               <tr><td colSpan={5} className="px-3 py-6 text-center text-slate-500" data-testid="purchases-empty">
@@ -403,16 +404,16 @@ export default function PurchaseCenter() {
               </td></tr>
             )}
             {!loading && filtered.map((p) => (
-              <tr key={p.id} className="border-t border-slate-100 hover:bg-orange-50/30" data-testid={`purchase-row-${p.id}`}>
-                <td className="px-3 py-2 text-slate-600">
+              <tr key={p.id} className="border-t border-slate-100 hover:bg-orange-50/30 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 p-3 sm:table-row sm:p-0" data-testid={`purchase-row-${p.id}`}>
+                <td className="order-1 sm:px-3 sm:py-2 text-slate-600 text-xs sm:text-sm">
                   <span className="inline-flex items-center gap-1"><Calendar className="w-3 h-3 text-slate-400" />{fmtDate(p.purchased_at)}</span>
                 </td>
-                <td className="px-3 py-2">
+                <td className="order-3 min-w-0 sm:px-3 sm:py-2">
                   <Link to={`/admin/suppliers/${p.supplier_id}`} className="font-bold text-slate-900 hover:text-[#E65100] inline-flex items-center gap-1">
                     <Building2 className="w-3.5 h-3.5 text-slate-400" /> {p.supplier_name}
                   </Link>
                 </td>
-                <td className="px-3 py-2 text-slate-700">
+                <td className="order-5 col-span-2 sm:px-3 sm:py-2 text-slate-700 text-xs sm:text-sm">
                   {p.material || "—"}
                   {Array.isArray(p.items) && p.items.length > 0 && (
                     <div className="text-[11px] text-slate-500 mt-0.5">
@@ -441,8 +442,10 @@ export default function PurchaseCenter() {
                   )}
                   {p.notes && <div className="text-[11px] italic text-slate-500 mt-0.5">{p.notes}</div>}
                 </td>
-                <td className="px-3 py-2 text-slate-500 font-mono text-xs">{p.bill_number || "—"}</td>
-                <td className="px-3 py-2 text-right tabular-nums font-bold">{fmt(p.amount)}</td>
+                <td className="order-4 text-right sm:text-left sm:px-3 sm:py-2 text-slate-500 font-mono text-xs self-center">
+                  <span className="sm:hidden text-[10px] font-sans uppercase font-bold text-slate-400 mr-1">Bill #</span>{p.bill_number || "—"}
+                </td>
+                <td className="order-2 sm:px-3 sm:py-2 text-right tabular-nums font-bold whitespace-nowrap">{fmt(p.amount)}</td>
               </tr>
             ))}
           </tbody>
