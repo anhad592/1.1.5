@@ -23,3 +23,4 @@
 ## 2026-12-25 (clone session — repo 1.1.4)
 - Cloned github anhad592/1.1.4 unchanged into /app. Env: JWT_SECRET, ADMIN_INITIAL_PASSWORD=1, USER_INITIAL_PASSWORD=user123, APP_TZ=Asia/Kolkata, BACKEND_URL; frontend/.env REACT_APP_BACKEND_URL. EMERGENT_LLM_KEY + EMERGENT_EMAIL_KEY via managed init. GEMINI_API_KEY requested via secrets card. Fresh DB (15 products, 388 SKUs).
 - litellm `#sha256=` fragment stripped from requirements.txt (pip resolution).
+- 2026-12-25: User restored backup -> passwords wiped (login 500). Reset admin=1, JK1/manoj/order/parneet=user123.
