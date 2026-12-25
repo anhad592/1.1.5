@@ -548,8 +548,8 @@ body { padding: 12mm; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI"
               ? "bg-white border-2 border-emerald-500 border-l-8 border-l-emerald-600 rounded-sm overflow-hidden print:break-inside-avoid"
               : "bg-white border-2 border-red-500 border-l-8 border-l-red-700 rounded-sm overflow-hidden print:break-inside-avoid";
             const headerClass = isPartyComplete
-              ? "w-full px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-3 bg-emerald-50 border-b border-emerald-200 text-left hover:bg-emerald-100 print:cursor-default"
-              : "w-full px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-3 bg-red-100 border-b border-red-300 text-left hover:bg-red-200 print:cursor-default";
+              ? "w-full px-3 py-2 sm:px-4 sm:py-3 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1.5 sm:gap-3 bg-emerald-50 border-b border-emerald-200 text-left hover:bg-emerald-100 print:cursor-default"
+              : "w-full px-3 py-2 sm:px-4 sm:py-3 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1.5 sm:gap-3 bg-red-100 border-b border-red-300 text-left hover:bg-red-200 print:cursor-default";
             const missingParts = ludhiana
               ? [!allBillOk && "bill amt"].filter(Boolean)
               : [
@@ -593,8 +593,8 @@ body { padding: 12mm; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI"
                     <div className="font-heading font-bold text-slate-900 text-base break-words" data-testid={`report-group-name-${g.customer_id}`}>
                       {g.customer_name}
                     </div>
-                    {/* Status badge sits on its own line under the party name */}
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    {/* Status badge + city / transport / price list share one compact wrapping row */}
+                    <div className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                       {isPartyComplete ? (
                         <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-sm bg-emerald-600 text-white"
                               data-testid={`report-status-badge-${g.customer_id}`}>
@@ -606,8 +606,6 @@ body { padding: 12mm; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI"
                           Missing: {missingParts.join(" · ")}
                         </span>
                       )}
-                    </div>
-                    <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
                       {g.address && (
                         <span className="flex items-center gap-1">
                           <MapPin className="w-3 h-3" />
@@ -654,27 +652,27 @@ body { padding: 12mm; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI"
                         onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); printSlip(d.slip_no); } }}
                         title={`Print slip #${d.slip_no} (A5)`}
                         data-testid={`group-print-slip-${d.slip_no}`}
-                        className="inline-flex items-center gap-1 h-[34px] px-[10px] rounded-sm border border-slate-300 bg-white text-[13px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                        className="inline-flex items-center gap-1 h-8 px-2 sm:h-[34px] sm:px-[10px] rounded-sm border border-slate-300 bg-white text-xs sm:text-[13px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
                       >
                         <Printer className="w-[16.5px] h-[16.5px]" /> Print{(g.dispatches || []).length > 1 ? ` #${d.slip_no}` : " slip"}
                       </span>
                     ))}
                   </div>
-                  <div className="order-9 pl-7 text-left sm:order-none sm:pl-0 sm:text-right shrink-0">
-                    <div className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">
+                  <div className="order-9 pl-7 flex-1 min-w-0 flex items-baseline gap-2 sm:flex-none sm:block sm:order-none sm:pl-0 sm:text-right shrink-0">
+                    <div className="hidden sm:block text-[10px] uppercase tracking-wider text-slate-500 font-bold">
                       {isAdmin ? "Total" : "Pieces"}
                     </div>
                     {isAdmin ? (
-                      <div className="font-heading font-extrabold text-lg text-[#E65100] font-mono-num" data-testid={`group-total-${g.customer_id}`}>
+                      <div className="font-heading font-extrabold text-base sm:text-lg text-[#E65100] font-mono-num" data-testid={`group-total-${g.customer_id}`}>
                         ₹ {inr(g.total_value)}
                       </div>
                     ) : (
-                      <div className="font-heading font-extrabold text-lg text-slate-900 font-mono-num" data-testid={`group-pcs-${g.customer_id}`}>
+                      <div className="font-heading font-extrabold text-base sm:text-lg text-slate-900 font-mono-num" data-testid={`group-pcs-${g.customer_id}`}>
                         {inr(g.total_pcs)}
                       </div>
                     )}
-                    <div className="text-[10px] text-slate-500 font-mono-num">
-                      {g.total_pcs} pcs · {g.dispatch_count} dispatch{g.dispatch_count > 1 ? "es" : ""}
+                    <div className="text-[10px] text-slate-500 font-mono-num whitespace-nowrap">
+                      {g.total_pcs} pcs<span className="hidden sm:inline"> · {g.dispatch_count} dispatch{g.dispatch_count > 1 ? "es" : ""}</span>
                     </div>
                   </div>
                 </button>

@@ -36,3 +36,4 @@
 - 2026-12-25: Purchase Center + Vendor Ledger edit-purchase line items: phone layout stacks each line (full-width raw-material search, Qty/Unit/Rate below, labels); desktop suggestions no longer clipped (removed overflow-hidden).
 - 2026-12-25: Daily Report group header on phone: Print slip buttons moved to their own row under party info (no overlap with Missing badge); desktop unchanged.
 - 2026-12-25: Daily Report group header phone: party info full first row (name on one line), Total (left) + Print slip (right) on row below.
+- 2026-12-25: Daily Report party header slimmer on phone: badge+city+transport+pricelist in one wrapping row; '₹ total · pcs' inline + compact Print button same row; less padding. Desktop unchanged.
