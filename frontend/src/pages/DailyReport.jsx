@@ -590,8 +590,11 @@ body { padding: 12mm; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI"
                     <ChevronDown className="w-4 h-4 text-slate-500 print:hidden" />
                   )}
                   <div className="flex-1 min-w-0 basis-[calc(100%-2.5rem)] sm:basis-auto">
-                    <div className="font-heading font-bold text-slate-900 text-base break-words flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <div className="font-heading font-bold text-slate-900 text-base break-words" data-testid={`report-group-name-${g.customer_id}`}>
                       {g.customer_name}
+                    </div>
+                    {/* Status badge sits on its own line under the party name */}
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                       {isPartyComplete ? (
                         <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-sm bg-emerald-600 text-white"
                               data-testid={`report-status-badge-${g.customer_id}`}>
