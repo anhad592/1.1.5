@@ -593,19 +593,8 @@ body { padding: 12mm; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI"
                     <div className="font-heading font-bold text-slate-900 text-base break-words" data-testid={`report-group-name-${g.customer_id}`}>
                       {g.customer_name}
                     </div>
-                    {/* Status badge + city / transport / price list share one compact wrapping row */}
+                    {/* City / transport / price list, then the status badge — one compact wrapping row */}
                     <div className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                      {isPartyComplete ? (
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-sm bg-emerald-600 text-white"
-                              data-testid={`report-status-badge-${g.customer_id}`}>
-                          Complete
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-sm bg-red-700 text-white"
-                              data-testid={`report-status-badge-${g.customer_id}`}>
-                          Missing: {missingParts.join(" · ")}
-                        </span>
-                      )}
                       {g.address && (
                         <span className="flex items-center gap-1">
                           <MapPin className="w-3 h-3" />
@@ -638,6 +627,17 @@ body { padding: 12mm; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI"
                         >
                           <ListChecks className="w-3 h-3" />
                           {g.price_list_name}
+                        </span>
+                      )}
+                      {isPartyComplete ? (
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-sm bg-emerald-600 text-white"
+                              data-testid={`report-status-badge-${g.customer_id}`}>
+                          Complete
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-sm bg-red-700 text-white"
+                              data-testid={`report-status-badge-${g.customer_id}`}>
+                          Missing: {missingParts.join(" · ")}
                         </span>
                       )}
                     </div>
