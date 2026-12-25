@@ -998,13 +998,13 @@ body { padding: 12mm; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI"
                     </div>
 
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                    <table className="w-full text-[13px] sm:text-sm">
                       <thead>
                         <tr className="bg-white border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500 font-bold">
-                          <th className="text-left px-4 py-2">Item</th>
-                          <th className="text-right px-4 py-2">Qty</th>
-                          <th className="text-right px-4 py-2">Net ₹</th>
-                          {isAdmin && <th className="text-right px-4 py-2">Line ₹</th>}
+                          <th className="text-left px-2 sm:px-4 py-2">Item</th>
+                          <th className="text-right whitespace-nowrap px-2 sm:px-4 py-2">Qty</th>
+                          <th className="text-right whitespace-nowrap px-2 sm:px-4 py-2">Net ₹</th>
+                          {isAdmin && <th className="text-right whitespace-nowrap px-2 sm:px-4 py-2">Line ₹</th>}
                         </tr>
                       </thead>
                       <tbody>
@@ -1014,7 +1014,7 @@ body { padding: 12mm; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI"
                             data-testid={`report-line-${g.customer_id}-${i}`}
                             className="border-b border-slate-100 last:border-0"
                           >
-                            <td className="px-4 py-2">
+                            <td className="px-2 sm:px-4 py-2">
                               <div className="font-bold text-slate-900 break-words">
                                 {codes[l.item_id] && (
                                   <span className="font-mono-num text-green-800 mr-1.5" data-testid={`report-line-code-${g.customer_id}-${i}`}>[{codes[l.item_id]}]</span>
@@ -1025,12 +1025,12 @@ body { padding: 12mm; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI"
                                 <div className="text-[10px] text-slate-500 uppercase">{l.variant}</div>
                               )}
                             </td>
-                            <td className="px-4 py-2 text-right font-mono-num font-bold">{inr(l.quantity)}</td>
-                            <td className="px-4 py-2 text-right font-mono-num font-bold text-slate-900">
+                            <td className="px-2 sm:px-4 py-2 text-right whitespace-nowrap font-mono-num font-bold">{inr(l.quantity)}</td>
+                            <td className="px-2 sm:px-4 py-2 text-right whitespace-nowrap font-mono-num font-bold text-slate-900">
                               {inr(l.net_unit_price)}
                             </td>
                             {isAdmin && (
-                              <td className="px-4 py-2 text-right font-mono-num font-bold text-[#E65100]">
+                              <td className="px-2 sm:px-4 py-2 text-right whitespace-nowrap font-mono-num font-bold text-[#E65100]">
                                 ₹ {inr(l.line_value)}
                               </td>
                             )}
@@ -1040,12 +1040,12 @@ body { padding: 12mm; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI"
                       {isAdmin && (
                         <tfoot>
                           <tr className="bg-orange-50 border-t border-orange-200">
-                            <td className="px-4 py-2 text-xs font-bold text-slate-700">
+                            <td className="px-2 sm:px-4 py-2 text-xs font-bold text-slate-700">
                               Subtotal
                             </td>
-                            <td className="px-4 py-2 text-right font-mono-num font-bold">{inr(g.total_pcs)}</td>
-                            <td className="px-4 py-2" />
-                            <td className="px-4 py-2 text-right font-mono-num font-extrabold text-[#E65100]">
+                            <td className="px-2 sm:px-4 py-2 text-right whitespace-nowrap font-mono-num font-bold">{inr(g.total_pcs)}</td>
+                            <td className="px-2 sm:px-4 py-2" />
+                            <td className="px-2 sm:px-4 py-2 text-right whitespace-nowrap font-mono-num font-extrabold text-[#E65100]">
                               ₹ {inr(g.total_value)}
                             </td>
                           </tr>
