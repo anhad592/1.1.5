@@ -1,0 +1,19 @@
+{
+  "summary": "Tested SKU/product delete protection, the restore-missing endpoint and banner, the required product code, and the AI get_item_buyers dispatch fix, as qa_tester on the main DB. Backend: 13/13 pytest pass. AI stream check passed: reply names SHAREE PUNJAB AGENCY (slip 1308) and SRI HARI AUTO MOBILES (slip 1125). UI: all flows pass. Deleting the linked SKU SIDE STAND SPLENDOR (B) opens the links dialog (140 slips, 45 orders, 13 price lists); OK closes it and nothing is deleted. Deleting Engine Plate opens the dialog with the Item SKUs and Dispatch slips sections. The restore banner is hidden (missing-linked returns an empty list). Add SKU without a code shows the toast 'Product code is required' and keeps the dialog open. The code is saved in uppercase and shown as a blue badge. A duplicate code shows the toast 'already used by ...'. The '+ Code' button opens the edit dialog and saves the code. Searching by code finds the SKU. Unlinked QA TEMP SKU and product are deleted through a confirm dialog.",
+  "backend_issues": {"critical": [], "minor": [
+    {"endpoint": "DELETE /api/items/{iid}", "issue": "linked=false when an SKU is only on price lists. Such a SKU can be deleted and leaves orphan price_list_items rows. Confirm this is intended."},
+    {"endpoint": "GET /api/products/missing-linked", "issue": "Scans every dispatch, order and price_list_item each time Products loads. This gets slower as data grows; consider an aggregation or caching."}
+  ]},
+  "frontend_issues": {"ui_bugs": [
+    {"component": "Edit SKU dialog", "issue": "When only the product code is added or changed, the success toast says 'SKU renamed'. It should say something like 'SKU updated'.", "selector": "edit-sku-save", "priority": "LOW"}
+  ], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_sku_links_product_code.py", "/app/test_reports/pytest/iter4_sku_links.xml"],
+  "action_items": ["Optional: change the toast text for code-only edits", "Optional: decide whether price-list-only links should block SKU deletion"],
+  "critical_code_review_comments": ["The restore_missing same-name relink matches the item name across all products, not within the same product. It could relink to a wrong same-named SKU under another product.", "A product code can't be cleared once set: an empty code returns 400. This matches the requirement."],
+  "updated_files": ["/app/backend/tests/test_sku_links_product_code.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Created and deleted a throwaway QA TEMP PRODUCT and QA TEMP SKU (code QA-TEMP-1), all checked as 0 in the DB. Temporarily set product_code QA-TMPCODE-1 on the real SKU SIDE STAND SPLENDOR (B) (479e2da9-...), then $unset it. The DB now has 0 items with product_code.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Linked SKU for tests: 479e2da9-289c-4c9f-8f48-f839004c718f under product 'Side Stand'. Products page is at /products. If the attestation dialog shows, use attestation-skip. The AI stream emits SSE events: tool_call, tool_result, reply_delta."
+}

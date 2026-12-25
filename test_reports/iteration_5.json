@@ -1,0 +1,17 @@
+{
+  "summary": "Verified item code shown before item name on dispatch slips. Dispatch Ledger -> SHREE AMBA INDUSTRIES -> slip #1904 shows [JKSS22] SIDE STAND SPLENDOR (B), [JKSS49] HONDA ACTIVA N/M, [JKSS52] ACTIVA 6G, [JKSS94] OLA (slip-item-code-0..3). Orders page slip link (slip #1858) also shows codes for all 5 items. Print button: window.print stubbed, print-portal clone contains all [CODE] prefixes. GET /api/items/codes returns 393-entry {item_id: code} map with auth, 403 without. render_slip_pdf gives '[JK1] A & B' (escaped correctly), and items without a code get no empty [] prefix. Read-only on real data; no slips changed, no shares sent.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_slip_item_codes.py", "/app/test_reports/pytest/pytest_slip_codes.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "SlipPreviewDialog fetches /items/codes again every time a slip opens. That is fine for now; the map could be cached at module level if it grows.",
+    "If /items/codes fails, the dialog quietly shows slips without codes (catch -> {}). This is acceptable, but nothing tells the user."
+  ],
+  "updated_files": ["/app/backend/tests/test_slip_item_codes.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "qa_tester/qa12345 logs in without an attestation dialog. Slip #1904 dispatch id 790894c8-e1fd-4494-a34c-197a2f5449f1, party id 818018d7-8dc2-49c6-b8b1-03cea91ad694. Orders slip links: data-testid order-brief-slip-link-{orderId}-{i}. Email/WhatsApp share not exercised."
+}

@@ -1,0 +1,34 @@
+{
+  "summary": "Tested the Teach-the-AI (ai_rules) feature end to end. Backend: 10/10 pytest pass. Covered login (user, JK1, admin OTP gives otp_required with no 500), auth and permission checks, create/list/pause/edit/delete, empty rule -> 400, unknown id -> 404, Hindi text, the backup summary access guard, the real Gemini model following an active rule ('RULE-OK' appended) and ignoring a paused one, and chat teaching ('yaad rakhna...' -> save_rule tool_call -> rule saved with source=chat). Frontend at /admin/ai-learning (as JK1): section renders; Save is disabled when empty; saving shows a toast, clears the input, adds the rule and updates the count; toggle pause/resume updates the count and the 'paused' label; edit and save persists after reload; the delete confirm works on both cancel and accept; mobile layout is OK. All rules the tests created were deleted. A real rule added by the Admin user during the run (id 4407091e...) was left as is.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/admin/backup/ai-summary", "issue": "Returns 403 for JK1 because require_users_admin blocks demo accounts. This is by design, but the review request expected JK1 to work. Real admin needs OTP, so the endpoint could only be checked in code: AI_LEARNING_COLLECTIONS includes ai_rules (server.py:1377)."},
+      {"endpoint": "/api/ai-learning/rules (JK1 demo)", "issue": "The CRUD endpoints always write to _main_db. JK1, a demo/sandbox account, can create, edit, pause and delete the owner's real rules, which changes how the AI behaves for real users (the UI test created a rule in the real DB with created_by='JK1 (Demo)'). The existing aliases/notes endpoints have the same pattern."},
+      {"endpoint": "ai_tools.rule_lines / tool_save_rule (demo chat)", "issue": "Chat uses the routed db, so for JK1 rules are read from and saved to test_database_blank. The JK1 AI Learning page shows main-DB rules, so JK1's chat does not follow the rules it sees on the page, and rules JK1 teaches in chat never appear in its list. Inconsistent, though harmless."},
+      {"endpoint": "/api/ai/chat/stream save_rule", "issue": "save_rule is is_write=False with no permission check. Any user can create global standing rules through chat, including users without aiLearning permission (verified: user@factory.com, which cannot open /ai-learning/rules (403), saved a rule through chat). Consider limiting it to admin/aiLearning, or at least showing a confirm."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_ai_rules_teach.py", "/app/test_reports/pytest/pytest_ai_rules.xml"],
+  "action_items": [
+    "Decide whether demo JK1 should be able to change real ai_rules (block it, or route its writes to the sandbox like everything else)",
+    "Gate the chat save_rule tool by admin/aiLearning permission (or ask for confirmation), since rules are global and steer every action",
+    "Optional: make demo chat and the demo AI Learning page use the same DB for rules"
+  ],
+  "critical_code_review_comments": [
+    "Rules are global and injected into every planner/responder prompt (up to 200). There is no length or total budget, so a large rule set will bloat every LLM call.",
+    "server.py is over 10k lines; the ai-learning endpoints should go into a router module."
+  ],
+  "updated_files": ["/app/backend/tests/test_ai_rules_teach.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "user@factory.com/user123 (role user, NO aiLearning permission, so 403 on rules CRUD); JK1/admin123 (admin, demo); admin/admin123 needs OTP. /app/memory/test_credentials.md is outdated and does not list JK1.",
+  "seed_data_creation": "None kept. All TEST_ rules were deleted. The chat tests left a few AI chat sessions for user@factory.com.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run with: REACT_APP_BACKEND_URL=... python -m pytest tests/test_ai_rules_teach.py -n0. Use JK1 for rules CRUD (user@factory.com lacks aiLearning) and user@factory.com for chat (non-demo, main DB). The UI route is /admin/ai-learning. The Admin user's real rule 4407091e-... must not be touched."
+}

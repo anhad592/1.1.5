@@ -1,0 +1,109 @@
+/* component-specific styles intentionally minimal — see index.css */
+.App { min-height: 100vh; }
+
+/* ───────────────────────── Print styling ───────────────────────── */
+/* When printing (Print / Save as PDF), strip app chrome (sidebar +
+   topbar + mobile padding) and let the report fill the page. The
+   `.print-area` opt-in class on a page wrapper signals "this is what
+   the user wants on paper". */
+@media print {
+  /* Remove the browser-injected header/footer (document title "JK Products"
+     on the left and the page URL on the right). These are rendered inside the
+     page margin box, so collapsing the @page margin to 0 hides them entirely.
+     Content spacing is restored via padding on the printed areas below. */
+  @page { size: auto; margin: 0 !important; }
+
+  /* Reset browser defaults that interfere with PDF capture */
+  html, body { background: #fff !important; margin: 0 !important; }
+  /* Give the estimate slip safe inner padding now that the page margin is 0 */
+  [data-testid="estimate-result"] { padding: 12mm !important; }
+  /* Hide app chrome */
+  aside, header { display: none !important; }
+  /* Remove sidebar offset + main padding */
+  main { padding: 0 !important; margin: 0 !important; }
+  div[class*="md:ml-64"] { margin-left: 0 !important; }
+  /* Hide any element explicitly tagged as non-print */
+  .no-print, [data-print="hide"] { display: none !important; }
+  /* Allow long tables to break across pages cleanly */
+  section, table { page-break-inside: auto; }
+  tr { page-break-inside: avoid; page-break-after: auto; }
+  thead { display: table-header-group; }
+  tfoot { display: table-footer-group; }
+  /* Ensure brand color prints (Chrome only by default disables backgrounds) */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* ─── Portal print mode (lib/print.js) ───
+     The element to print is cloned into #print-portal on <body>; every
+     other top-level node is hidden so dialogs can't blank the page. */
+  body.printing-portal > *:not(#print-portal) { display: none !important; }
+  body.printing-portal #print-portal {
+    display: block !important;
+    position: static !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+  body.printing-portal { overflow: visible !important; height: auto !important; }
+  /* A5 dispatch slips: fit the 148mm page and tighten type */
+  #print-portal[data-page="a4"] { width: 210mm !important; box-sizing: border-box !important; }
+  #print-portal[data-page="a4"] table { width: 100% !important; }
+  #print-portal[data-page="a4"] tr { page-break-inside: avoid; }
+  #print-portal[data-page="a5"] { width: 148mm !important; box-sizing: border-box !important; font-size: 10px !important; }
+  #print-portal[data-page="a5"] #slip-print-area {
+    padding: 5mm !important;
+    border: 2px solid #000 !important;
+    box-sizing: border-box !important;
+    min-height: 203mm !important;
+  }
+  #print-portal[data-page="a5"] table { width: 100% !important; font-size: 10px !important; }
+  #print-portal[data-page="a5"] td, #print-portal[data-page="a5"] th { padding: 3px 5px !important; }
+  #print-portal[data-page="a5"] tr { page-break-inside: avoid; }
+
+  /* ─── Slip-only print mode ───
+     Activated when body has `.printing-slip` class. Hides everything
+     except the dialog's slip body, so only the slip is printed. */
+  body.printing-slip * { visibility: hidden !important; }
+  body.printing-slip #slip-print-area,
+  body.printing-slip #slip-print-area * { visibility: visible !important; }
+  body.printing-slip #slip-print-area {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    padding: 12mm !important;
+    background: #fff !important;
+  }
+
+  /* ─── Ledger-only print mode ───
+     Activated when body has `.printing-ledger` class. Hides everything
+     except the dialog's ledger body, so only the ledger statement is
+     printed (used by Vendor Ledger + Customer Ledger Print/Preview). */
+  body.printing-ledger * { visibility: hidden !important; }
+  body.printing-ledger #ledger-print-area,
+  body.printing-ledger #ledger-print-area * { visibility: visible !important; }
+  body.printing-ledger #ledger-print-area {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    padding: 10mm !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+}
+
+
+/* ─── Orders list: render only visible rows (mobile OOM fix) ───
+   473 order rows ≈ 57k DOM nodes crashed the phone browser on scroll.
+   content-visibility:auto keeps the DOM (search / jump-to-match / highlight
+   keep working) but skips layout+paint for offscreen rows. */
+.order-row-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+
+@media screen {
+  #print-portal { display: none !important; }
+}

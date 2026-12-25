@@ -147,40 +147,16 @@ Also gate on the error state, not just on missing data: react-query keeps the la
 successful `data` through a failed refetch, so `data ? …` alone will keep showing
 stale content as live after the backend goes away.
 
-### Auth apps: `lib/session.ts` owns the cache
+### Auth apps: sessions are httpOnly cookies; `lib/session.ts` owns the cache
 
-- Cookie-session auth (your own `/api/auth/*` routes): the backend sets an httpOnly
-  cookie on login/signup and clears it on logout. Never return tokens in JSON and
-  never store tokens in the frontend — cookies ride same-origin fetches
-  automatically, and `GET /api/auth/me` answers "who am I". After login/signup call
-  `beginSession()`; every sign-out control calls `await endSession()`.
-- Clerk (or other token sign-in): follow its skill for setup, but keep `lib/api` +
-  `lib/session` as the single fetch/cache layer — there are no `/api/auth/*` routes
-  (`useUser()` or your own protected `/api/me` answers "who am I"). Wrap routes in
-  a child component inside `<ClerkProvider>` that gates children on `readySession === sessionId`,
-  registers `getToken` + `signOut` in `useLayoutEffect`, and clears the cache before
-  mounting a switched session (prevents mount-order 401s and isolates cache across
-  `<UserButton />`, `setActive`, and cross-tab sign-out):
-
-```tsx
-function AuthBridge({ children }: { children: React.ReactNode }) {
-  const { isLoaded, sessionId, getToken, signOut } = useAuth();
-  const [readySession, setReadySession] = useState<typeof sessionId>();
-  useLayoutEffect(() => {
-    if (!isLoaded) return;
-    configureAuthSession({ getToken, signOut: (redirectUrl) => signOut({ redirectUrl }) });
-    if (readySession === sessionId) return;
-    if (readySession !== undefined) beginSession();
-    setReadySession(sessionId);
-  }, [isLoaded, sessionId, readySession, getToken, signOut]);
-  return isLoaded && sessionId !== undefined && readySession === sessionId ? children : null;
-}
-```
-
-- Custom sign-out controls call `await endSession("/")` (works in both modes; in
-  Clerk mode it clears the cache before handing navigation to Clerk). Never
-  hand-roll logout — clearing only the server session leaks the previous account's
-  react-query cache to the next login on this browser.
+- Sessions are httpOnly cookies the backend sets on login/signup and clears on
+  logout (all auth routes under `/api/auth/*`). Never return tokens in JSON and
+  never store or attach tokens in the frontend — cookies ride same-origin
+  fetches automatically, and `GET /api/auth/me` answers "who am I".
+- Frontend: after successful login/signup, `beginSession()`. Every sign-out
+  control must `await endSession()`; never hand-roll logout — clearing only the
+  server session leaks the previous account's react-query cache to the next
+  login on this browser.
 
 ## 5. base-ui contract — read before using any `components/ui` component
 

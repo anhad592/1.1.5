@@ -1,0 +1,25 @@
+
+## 2026-12-21 (clone session)
+- Cloned github anhad592/1.1.2 unchanged into /app. Env added: JWT_SECRET, ADMIN_INITIAL_PASSWORD, USER_INITIAL_PASSWORD, APP_TZ; LLM + email keys via managed init. Fresh DB seeded (admin, operator, products, 388 SKUs).
+- 2026-12-21: Login fix — backup restore had left users without passwords (KeyError 500). Set admin/JK1=admin123, others=user123. Restoring again will clear them again.
+- 2026-12-21: GEMINI_API_KEY configured (secrets). AI chat verified.
+- 2026-12-21: "Teach the AI" in AI Learning (components/TeachAI.jsx): db.ai_rules {rule, about, active, source}. CRUD /api/ai-learning/rules (routed db: demo users -> blank DB). Active rules injected as STANDING RULES into planner + responder prompts (ai_service._rules_block). Chat tool save_rule (admin/aiLearning only). Included in backups. Tested iteration_1: 100%.
+- 2026-12-22: Fix — item type (A)/(B)/(C) now picked from party LATEST DISPATCH SLIP (ai_tools.party_variant_from_dispatches, source dispatch_history, note shown on confirm card). get_party_history now includes dispatches; planner told not to ask type. Verified iteration_3 (Shree Amba -> SIDE STAND SPLENDOR (B), slip #1904).
+- 2026-12-22: AI get_item_buyers includes dispatches. SKU delete blocked if on any dispatch/order; links dialog shows slips/orders/price lists (GET /items/{id}/links, /products/{id}/links). Restore banner for deleted SKUs still on slips (/products/missing-linked, /products/restore-missing; asks first; same-name -> relink). Product code on SKUs (required on new, unique, uppercase, searchable; + Code on old SKUs). Deleted products found in logs: ANHAD, FRONT SEAT CHETAK NEW MODEL, SEAT KUNDA ACTIVA 5G / N/M HD FIX PC, SEAT KUNDA SUPER SPL BS6 (M) PVC FOL, SIDE STAND SPL JK (x2), center stand platina es, ntorq bs6 — none restored (awaiting user). Tested iteration_4: 100%.
+- 2026-12-22: Products tab SKU rows: green when product_code filled, red when missing.
+- 2026-12-23: Price list Excel export columns: Product Code | Item Name | Price (Rs). Import reads headers (old 2-col still works), saves prices + product codes (uppercase, unique; conflicts reported in toast, price still saved; blank code = unchanged).
+- 2026-12-23: Dispatch slips (SlipPreviewDialog + print + PDF share) show [product_code] before item name, codes looked up live via GET /items/codes. Tested iteration_5.
+- 2026-12-23: Code search — Dispatch Ledger "Find by product code" (GET /items/by-code/{code}/usage: parties, slips, open orders; slip chips open slip). Orders search matches exact product code. AI resolves items by product code (source "code", skips type/kit/category overrides). Vendor Ledger edit purchase dialog: Delete slip button (reverses raw-material stock). Not run through testing agent (user asked).
+- 2026-12-23: Item codes shown in Daily Report lines ([CODE] name) and under each Dispatch row in Dispatch Ledger (CODE xqty). Orders search = customer name only. Not run through testing agent (user asked).
+- 2026-12-23: Dispatch Ledger + Vendor Ledger accounting period default From = 2026-04-01, To = today (slip lookup too).
+- 2026-12-23: Customer ledger print/PDF (email/WhatsApp) shows item codes x qty under each sale row (via notes). Daily report print already has codes.
+- 2026-12-25: Daily Report: Print (A5) button on every slip next to Edit items -> opens SlipPreviewDialog with autoPrint (A5 portrait).
+- 2026-12-25: Print slip button moved to party header under TOTAL (one per slip when party has multiple dispatches).
+- 2026-12-25: Slip preview auto-fits whole slip on screen (CSS zoom on wrapper, no scroll). Slip print: B/W, A5 page border, 3mm outer margin, blank title while printing, Dispatched-by removed (preview+PDF).
+- 2026-12-25: Slip share PDF (email/WhatsApp) pure black & white + 3mm page border on every page (ledger_share._slip_page_border).
+- 2026-12-25: Slip preview tap-to-zoom (fit <-> 100% with scroll, hint text). Customer ledger PDF black & white + 3mm page border; ledger browser print B/W + fixed page border.
+- 2026-12-25: All ledger prints (customer + vendor via LedgerPrintDialog) set to A4 portrait (210mm width, rows not split). Ledger PDF already A4.
+
+## 2026-12-25 (clone session — repo 1.1.4)
+- Cloned github anhad592/1.1.4 unchanged into /app. Env: JWT_SECRET, ADMIN_INITIAL_PASSWORD=1, USER_INITIAL_PASSWORD=user123, APP_TZ=Asia/Kolkata, BACKEND_URL; frontend/.env REACT_APP_BACKEND_URL. EMERGENT_LLM_KEY + EMERGENT_EMAIL_KEY via managed init. GEMINI_API_KEY requested via secrets card. Fresh DB (15 products, 388 SKUs).
+- litellm `#sha256=` fragment stripped from requirements.txt (pip resolution).

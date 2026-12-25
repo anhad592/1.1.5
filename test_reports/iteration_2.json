@@ -1,0 +1,37 @@
+{
+  "summary": "Tested the dispatch-history fix for side stand splendor types for SHREE AMBA INDUSTRIES. The resolver itself works: ai_tools.resolve_order_rows, run directly against test_database, turns 'side stand spl' into SIDE STAND SPLENDOR (B) with source dispatch_history and kit_note '(B) as per last dispatch slip #1904 2026-12-11 · history A: 5x, B: 7x'. Explicit types, BS6 and centre stands all behave correctly (8/8 pytest pass). The user's actual flow still fails 4/4 times (3 API runs, 1 UI run, real Gemini, user@factory.com): the LLM calls get_party_history, which only reads orders, sees no Splendor there, and because of the standing rule asks 'A, B ya C?' instead of calling create_order. So no confirm card appears and the fixed resolver never runs. The user's bug is not fixed end to end.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/ai/chat/stream (tool get_party_history, ai_tools.py:1118)", "issue": "For 'SHREE AMBA INDUSTRIES ka order: side stand spl 66 pcs' no pending create_order is sent, so no SIDE STAND SPLENDOR (B) row. The LLM replies that the party never ordered Side Stand Splendor and asks which of A/B/C to use. Root cause: tool_get_party_history only aggregates db.orders (2 orders: LIBERO, BAJAJ XCD) and ignores db.dispatches, which holds slip #1904 with (B). The saved ai_rule says to check previous orders and pick A/B/C, so the LLM thinks it has no history and asks the user.", "priority": "CRITICAL"}
+    ],
+    "minor": [
+      {"endpoint": "ai_tools._WRITTEN_VARIANT_RE", "issue": "The pattern '\\s([a-z])\\s*$' treats any single trailing letter in written_as as an explicit type (e.g. 'side stand splendor x' or a Hinglish word fragment). This skips dispatch history and still won't map to A/B/C. Low risk."},
+      {"endpoint": "resolve_order_rows", "issue": "When the party gave an explicit type, any type change comes from fuzzy ai_match, not from a deterministic map of the letter to the family item. It worked for a, c and 'b type' in tests."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "AI chat order for Shree Amba (user@factory.com)", "issue": "No confirm card is shown: the assistant asks for the A/B/C type instead. So the dispatch_history badge (kit_note) could not be checked in the UI. The code path is AIChatbot.jsx line 171: src==='dispatch_history' with row.kit_note, blue badge. It looks correct but could not be exercised.", "affected_selectors": ["[data-testid=ai-chatbot-input]", "[data-testid=ai-chatbot-send-btn]", "[data-testid=ai-chatbot-scroll]"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_dispatch_variant_resolver.py", "/app/test_reports/pytest/pytest_dispatch_variant.xml"],
+  "action_items": [
+    "Make tool_get_party_history also read db.dispatches (latest slips per item and type counts, e.g. 'SIDE STAND SPLENDOR (B), last slip #1904 2026-12-11'), so the LLM can see what the party was dispatched. Alternatively or as well, add a system-prompt line: for lettered item families with no type given, call create_order anyway, because the preview resolves the type from dispatch slips and the user confirms it.",
+    "Optionally add a get_party_dispatch_history tool, or include the result of party_variant_from_dispatches in the get_party_history output.",
+    "Re-test the real flow at least 3 times, because the LLM is non-deterministic: the SSE stream must contain a pending create_order with row SIDE STAND SPLENDOR (B) and source dispatch_history."
+  ],
+  "critical_code_review_comments": [
+    "The resolver fix is correct and deterministic, but it sits behind the LLM's choice to call create_order. Any rule that makes the LLM ask first bypasses it. Data given to the LLM (orders only) and data used by the resolver (dispatches) don't match.",
+    "party_variant_from_dispatches counts item lines, not slips. Fine as a 'history' hint."
+  ],
+  "updated_files": ["/app/backend/tests/test_dispatch_variant_resolver.py"],
+  "success_rate": {"backend": "Resolver unit 100% (8/8); end-to-end chat 0% (0/3)", "frontend": "0% (0/1, confirm card never shown)"},
+  "test_credentials": "user@factory.com / user123 works (non-demo, has orders permission).",
+  "seed_data_creation": "No orders, dispatches or rules were created. Testing created about 5 AI chat sessions titled 'SHREE AMBA INDUSTRIES ka order...' for user@factory.com. Nothing was confirmed.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run pytest tests/test_dispatch_variant_resolver.py (read-only, main DB). For end to end, POST /api/ai/chat/stream as user@factory.com and grep the SSE for a pending/confirm event. Never confirm. The user's ai_rule id 4407091e... is untouched.",
+  "rca of the issue": "Reproduced 4/4. The LLM's tool calls are get_party_history (orders only), then sometimes get_product_info / items search, then a text question. create_order is never called, so the resolve_order_rows dispatch_history step never runs. Fix: show dispatch-slip history to the LLM, or tell it to always call create_order and let the preview resolve the type."
+}
