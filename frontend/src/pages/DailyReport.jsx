@@ -589,7 +589,7 @@ body { padding: 12mm; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI"
                   ) : (
                     <ChevronDown className="w-4 h-4 text-slate-500 print:hidden" />
                   )}
-                  <div className="flex-1 min-w-0">
+                  <div className="flex-1 min-w-0 basis-[calc(100%-2.5rem)] sm:basis-auto">
                     <div className="font-heading font-bold text-slate-900 text-base break-words flex flex-wrap items-center gap-x-2 gap-y-1">
                       {g.customer_name}
                       {isPartyComplete ? (
@@ -641,7 +641,7 @@ body { padding: 12mm; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI"
                       )}
                     </div>
                   </div>
-                  <div className="order-last w-full flex flex-wrap justify-end gap-1 no-print sm:order-none sm:w-auto sm:flex-col sm:items-end shrink-0 self-center sm:mr-[4mm]">
+                  <div className="order-10 ml-auto flex flex-wrap justify-end gap-1 no-print sm:order-none sm:ml-0 sm:flex-col sm:items-end shrink-0 self-center sm:mr-[4mm]">
                     {(g.dispatches || []).filter((d) => d.slip_no != null).map((d) => (
                       <span
                         key={d.id}
@@ -657,7 +657,7 @@ body { padding: 12mm; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI"
                       </span>
                     ))}
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="order-9 pl-7 text-left sm:order-none sm:pl-0 sm:text-right shrink-0">
                     <div className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">
                       {isAdmin ? "Total" : "Pieces"}
                     </div>

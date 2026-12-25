@@ -35,3 +35,4 @@
 - 2026-12-25: APP_VERSION -> 1.1.5
 - 2026-12-25: Purchase Center + Vendor Ledger edit-purchase line items: phone layout stacks each line (full-width raw-material search, Qty/Unit/Rate below, labels); desktop suggestions no longer clipped (removed overflow-hidden).
 - 2026-12-25: Daily Report group header on phone: Print slip buttons moved to their own row under party info (no overlap with Missing badge); desktop unchanged.
+- 2026-12-25: Daily Report group header phone: party info full first row (name on one line), Total (left) + Print slip (right) on row below.
