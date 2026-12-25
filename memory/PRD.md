@@ -34,3 +34,4 @@
 - 2026-12-25: Pending Slips page /pending-slips (any signed-in user; GET /api/pending-slips, cached build_pending) — PendingAlertCard listOnly mode (no email/send). Bell 'pending_slips' notification opens it for everyone. Saving edits uses existing dispatch permissions.
 - 2026-12-25: APP_VERSION -> 1.1.5
 - 2026-12-25: Purchase Center + Vendor Ledger edit-purchase line items: phone layout stacks each line (full-width raw-material search, Qty/Unit/Rate below, labels); desktop suggestions no longer clipped (removed overflow-hidden).
+- 2026-12-25: Daily Report group header on phone: Print slip buttons moved to their own row under party info (no overlap with Missing badge); desktop unchanged.

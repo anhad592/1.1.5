@@ -548,8 +548,8 @@ body { padding: 12mm; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI"
               ? "bg-white border-2 border-emerald-500 border-l-8 border-l-emerald-600 rounded-sm overflow-hidden print:break-inside-avoid"
               : "bg-white border-2 border-red-500 border-l-8 border-l-red-700 rounded-sm overflow-hidden print:break-inside-avoid";
             const headerClass = isPartyComplete
-              ? "w-full px-4 py-3 flex items-center gap-3 bg-emerald-50 border-b border-emerald-200 text-left hover:bg-emerald-100 print:cursor-default"
-              : "w-full px-4 py-3 flex items-center gap-3 bg-red-100 border-b border-red-300 text-left hover:bg-red-200 print:cursor-default";
+              ? "w-full px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-3 bg-emerald-50 border-b border-emerald-200 text-left hover:bg-emerald-100 print:cursor-default"
+              : "w-full px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-3 bg-red-100 border-b border-red-300 text-left hover:bg-red-200 print:cursor-default";
             const missingParts = ludhiana
               ? [!allBillOk && "bill amt"].filter(Boolean)
               : [
@@ -641,7 +641,7 @@ body { padding: 12mm; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI"
                       )}
                     </div>
                   </div>
-                  <div className="flex flex-col items-end gap-1 no-print shrink-0 self-center mr-[4mm]">
+                  <div className="order-last w-full flex flex-wrap justify-end gap-1 no-print sm:order-none sm:w-auto sm:flex-col sm:items-end shrink-0 self-center sm:mr-[4mm]">
                     {(g.dispatches || []).filter((d) => d.slip_no != null).map((d) => (
                       <span
                         key={d.id}
