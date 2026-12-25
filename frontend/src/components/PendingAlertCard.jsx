@@ -14,7 +14,7 @@ const PENDING_FILTERS = [
   { key: "bill", label: "Bill amt", match: (m) => m.includes("bill amt") },
 ];
 
-export default function PendingAlertCard() {
+export default function PendingAlertCard({ listOnly = false }) {
   const [data, setData] = useState(null);
   const [sending, setSending] = useState(false);
   const [editing, setEditing] = useState(null); // { dispatch, customer }
@@ -31,7 +31,8 @@ export default function PendingAlertCard() {
     } finally { setOpening(null); }
   };
 
-  const load = () => api.get("/admin/pending-alert/preview").then((r) => setData(r.data)).catch(() => setData(null));
+  // listOnly = the staff-visible Pending Slips page (no email controls, no admin endpoint).
+  const load = () => api.get(listOnly ? "/pending-slips" : "/admin/pending-alert/preview").then((r) => setData(r.data)).catch(() => setData(null));
   useEffect(() => { load(); }, []);
   // Opened from the "pending slips" notification → bring this card into view.
   useEffect(() => {
@@ -57,6 +58,12 @@ export default function PendingAlertCard() {
   const items = allItems.filter((i) => active.match(i.missing || []));
   return (
     <div id="pending-alert" className="bg-white border border-slate-200 rounded-sm p-5 max-w-3xl scroll-mt-20" data-testid="pending-alert-card">
+      {listOnly ? (
+        <div className="font-heading font-extrabold text-slate-900 inline-flex items-center gap-2" data-testid="pending-slips-title">
+          <BellRing className="w-4 h-4 text-red-700" /> Pending Slips
+          <span className="text-xs font-normal text-slate-500">— slips still missing GR number, bags, pvt mark / bill number or bill amount</span>
+        </div>
+      ) : (
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <div className="font-heading font-extrabold text-slate-900 inline-flex items-center gap-2">
@@ -77,6 +84,7 @@ export default function PendingAlertCard() {
           <Send className="w-4 h-4 mr-1.5" /> {sending ? "Sending…" : "Send now"}
         </Button>
       </div>
+      )}
       <div className="mt-4 border-t border-slate-100 pt-3" data-testid="pending-alert-list">
         <div className="flex flex-wrap gap-1.5 mb-3" data-testid="pending-alert-filters">
           {PENDING_FILTERS.map((f) => {
@@ -97,7 +105,7 @@ export default function PendingAlertCard() {
         {items.length === 0 ? (
           <div className="text-sm text-emerald-700 font-semibold" data-testid="pending-alert-empty">{filter === "all" ? "All slips complete" : `No slips missing ${active.label}`}</div>
         ) : (
-          <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
+          <div className={`${listOnly ? "" : "max-h-64 overflow-y-auto"} divide-y divide-slate-100`}>
             {items.map((i) => (
               <button type="button" key={i.slip_no} onClick={() => openSlip(i.slip_no)} disabled={opening === i.slip_no}
                       className="w-full text-left py-2 px-1 flex items-center gap-3 text-sm hover:bg-red-50 transition-colors rounded-sm disabled:opacity-60"

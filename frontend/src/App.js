@@ -12,6 +12,7 @@ import Dispatch from "@/pages/Dispatch";
 import Products from "@/pages/Products";
 import AdminUsers from "@/pages/AdminUsers";
 import AdminSettings from "@/pages/AdminSettings";
+import PendingSlips from "@/pages/PendingSlips";
 import PriceLists from "@/pages/PriceLists";
 import DailyReport from "@/pages/DailyReport";
 import Estimates from "@/pages/Estimates";
@@ -118,6 +119,7 @@ export default function App() {
               <Route path="admin/users" element={<Protected adminOnly permKey="adminUsers"><AdminUsers /></Protected>} />
               <Route path="admin/price-lists" element={<Protected adminOnly permKey="priceLists"><PriceLists /></Protected>} />
               <Route path="admin/vendor-price-lists" element={<Protected adminOnly permKey="vendorPriceLists"><VendorPriceLists /></Protected>} />
+              <Route path="pending-slips" element={<PendingSlips />} />
               <Route path="admin/settings" element={<Protected adminOnly permKey="adminSettings"><AdminSettings /></Protected>} />
               <Route path="admin/ai-learning" element={<Protected adminOnly permKey="aiLearning"><AILearning /></Protected>} />
               <Route path="admin/login-attestations" element={<Protected adminOnly permKey="loginAudit"><LoginAttestations /></Protected>} />

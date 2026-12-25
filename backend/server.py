@@ -1396,6 +1396,15 @@ async def patch_backup_settings(body: BackupSettingsUpdate, admin=Depends(requir
     return await backup_mod.update_settings(db, body.dict(exclude_unset=True))
 
 
+@api_router.get("/pending-slips")
+async def pending_slips_list(user=Depends(get_current_user)):
+    """Pending (red) slips for any signed-in user — opened from the bell notification."""
+    if is_blank_view(user):
+        return {"count": 0, "items": []}
+    items = await _pending_slips_cached()
+    return {"count": len(items), "items": items}
+
+
 @api_router.get("/admin/pending-alert/preview")
 async def pending_alert_preview(admin=Depends(require_users_admin)):
     items = await pending_alert.build_pending(_main_db)
