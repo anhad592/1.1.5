@@ -9,6 +9,9 @@ import { X, Printer, FileText } from "lucide-react";
 import ShareDocumentButtons from "@/components/ShareDocumentButtons";
 import { amountInWords } from "@/lib/numWords";
 
+// S.No | Item | Qty | Rate | Per | Amt — shared by the item table and the blank filler below it
+const EST_COLS = ["7%", "51%", "9%", "11%", "7%", "15%"];
+
 const fmtINR = (v) => Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
 function fmtDateOnly(iso) {
@@ -110,7 +113,7 @@ export default function SlipPreviewDialog({ slipRow, party, onClose, autoPrint =
                   const grNo = !isLudhianaSlip ? (slipRow.raw.gr_number || "") : "";
                   const grDate = !isLudhianaSlip && slipRow.raw.gr_date ? fmtDateOnly(slipRow.raw.gr_date) : "";
                   const city = [party?.city || slipRow.raw.customer_city, party?.location].filter(Boolean).join(", ");
-                  const cell = "border-x border-black px-2";
+                  const cell = "px-2";
                   return (
                     <div className="est-box border-2 border-black text-[12px] text-black flex flex-col" data-testid="slip-estimate-box">
                       {/* Title row */}
@@ -132,16 +135,25 @@ export default function SlipPreviewDialog({ slipRow, party, onClose, autoPrint =
                         </div>
                       </div>
                       {/* Items */}
-                      <div className="est-items flex-1 flex flex-col">
-                        <table className="w-full h-full border-collapse text-[12px] flex-1">
+                      <div className="est-items relative flex-1 flex flex-col">
+                        {/* One layer draws every column line from the header down to the totals */}
+                        <div className="absolute inset-0 grid pointer-events-none" style={{ gridTemplateColumns: EST_COLS.join(" ") }} data-testid="slip-column-lines">
+                          {EST_COLS.map((_, i) => (
+                            <div key={i} className={i < EST_COLS.length - 1 ? "border-r border-black" : ""} />
+                          ))}
+                        </div>
+                        <table className="w-full border-collapse text-[12px] table-fixed">
+                          <colgroup>
+                            {EST_COLS.map((w, i) => <col key={i} style={{ width: w }} />)}
+                          </colgroup>
                           <thead>
                             <tr className="font-semibold border-b-2 border-black">
-                              <th className="border-r border-black px-1 py-1 w-10 text-center">S.No.</th>
-                              <th className="border-r border-black px-2 py-1 text-center">ITEM'S</th>
-                              <th className="border-r border-black px-2 py-1 w-14 text-right">QTY.</th>
-                              <th className="border-r border-black px-2 py-1 w-16 text-right">Rate</th>
-                              <th className="border-r border-black px-1 py-1 w-10 text-center">Per</th>
-                              <th className="px-2 py-1 w-24 text-right">AMT.</th>
+                              <th className="px-1 py-1 text-center">S.No.</th>
+                              <th className="px-2 py-1 text-center">ITEM'S</th>
+                              <th className="px-2 py-1 text-right">QTY.</th>
+                              <th className="px-2 py-1 text-right">Rate</th>
+                              <th className="px-1 py-1 text-center">Per</th>
+                              <th className="px-2 py-1 text-right">AMT.</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -151,32 +163,29 @@ export default function SlipPreviewDialog({ slipRow, party, onClose, autoPrint =
                               const line = Number(it.line_value || (net * qty));
                               return (
                                 <tr key={i} className="align-top" data-testid={`slip-item-row-${i}`}>
-                                  <td className={`${cell} border-l-0 pt-1.5 text-center`}>{i + 1}</td>
+                                  <td className={`${cell} pt-1.5 text-center font-bold est-strong`}>{i + 1}</td>
                                   <td className={`${cell} pt-1.5`}>
-                                    <div className="font-bold">
+                                    <div className="font-bold est-strong">
                                       {codes[it.item_id] && (
-                                        <span className="font-mono-num mr-1.5" data-testid={`slip-item-code-${i}`}>[{codes[it.item_id]}]</span>
+                                        <span className="font-mono-num font-bold mr-1.5" data-testid={`slip-item-code-${i}`}>[{codes[it.item_id]}]</span>
                                       )}
                                       {it.item_name}
                                     </div>
                                     {it.description && (
-                                      <div className="font-bold uppercase mt-0.5" data-testid={`slip-item-desc-${i}`}>{it.description}</div>
+                                      <div className="font-bold est-strong uppercase mt-0.5" data-testid={`slip-item-desc-${i}`}>{it.description}</div>
                                     )}
                                   </td>
-                                  <td className={`${cell} pt-1.5 text-right tabular-nums font-bold`}>{qty}</td>
-                                  <td className={`${cell} pt-1.5 text-right tabular-nums`}>{net.toFixed(2)}</td>
-                                  <td className={`${cell} pt-1.5 text-center text-[10px]`}>PCS</td>
-                                  <td className={`${cell} border-r-0 pt-1.5 text-right tabular-nums font-bold`}>{line.toFixed(2)}</td>
+                                  <td className={`${cell} pt-1.5 text-right tabular-nums font-bold est-strong`}>{qty}</td>
+                                  <td className={`${cell} pt-1.5 text-right tabular-nums font-bold est-strong`}>{net.toFixed(2)}</td>
+                                  <td className={`${cell} pt-1.5 text-center font-bold est-strong`}>PCS</td>
+                                  <td className={`${cell} pt-1.5 text-right tabular-nums font-bold est-strong`}>{line.toFixed(2)}</td>
                                 </tr>
                               );
                             })}
-                            {/* Filler keeps the column lines running down to the totals */}
-                            <tr className="est-filler h-full">
-                              <td className={`${cell} border-l-0 h-[180px]`}></td><td className={cell}></td><td className={cell}></td>
-                              <td className={cell}></td><td className={cell}></td><td className={`${cell} border-r-0`}></td>
-                            </tr>
                           </tbody>
                         </table>
+                        {/* Blank area below the items; the column lines above run through it */}
+                        <div className="est-filler flex-1 min-h-[180px]" data-testid="slip-column-filler" />
                       </div>
                       {/* Footer: transport/mark/bill-cash (left) + totals (right) */}
                       <div className="grid grid-cols-[1fr_minmax(200px,42%)] border-t-2 border-black">
@@ -204,7 +213,11 @@ export default function SlipPreviewDialog({ slipRow, party, onClose, autoPrint =
                         </div>
                         <div className="flex flex-col font-extrabold text-[12px]">
                           <div className="flex justify-between px-3 py-1.5"><span>TOTAL</span><span className="tabular-nums" data-testid="slip-total">{lineAmount.toFixed(2)}</span></div>
-                          <div className="flex justify-between px-3 py-1.5 flex-1"><span>GST</span><span className="tabular-nums" data-testid="slip-gst">{gst.toFixed(2)}</span></div>
+                          {billRequired ? (
+                            <div className="flex justify-between px-3 py-1.5 flex-1"><span>GST</span><span className="tabular-nums" data-testid="slip-gst">{gst.toFixed(2)}</span></div>
+                          ) : (
+                            <div className="flex-1" />
+                          )}
                           <div className="flex justify-between px-3 py-1.5 border-t-2 border-black text-[14px]"><span>G. TOTAL</span><span className="tabular-nums" data-testid="slip-grand-total">{grandTotal.toLocaleString("en-IN")}.00</span></div>
                         </div>
                       </div>

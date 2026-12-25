@@ -924,8 +924,8 @@ def render_slip_pdf(payload: Dict[str, Any]) -> bytes:
         name_cell = [Paragraph(f"[{esc(code)}] {nm}" if code else nm, s_cell_b)]
         if it.get("description"):
             name_cell.append(Paragraph(esc(it.get("description")).upper(), s_cell_b))
-        rows.append([Paragraph(str(i), s_cell_c), name_cell, Paragraph(f"<b>{_fmt_num(qty)}</b>", s_cell_r),
-                     Paragraph(f"{net:.2f}", s_cell_r), Paragraph("PCS", s_cell_c), Paragraph(f"{line:.2f}", s_cell_rb)])
+        rows.append([Paragraph(str(i), s_cell_c), name_cell, Paragraph(f"<b>{_fmt_num(qty)}</b>", s_cell_rb),
+                     Paragraph(f"{net:.2f}", s_cell_rb), Paragraph("PCS", st("e_cell_cb", 8.5, True, 1)), Paragraph(f"{line:.2f}", s_cell_rb)])
 
     def items_table(filler_h: float) -> Table:
         data = rows + ([["", "", "", "", "", ""]] if filler_h > 0 else [])
@@ -965,12 +965,13 @@ def render_slip_pdf(payload: Dict[str, Any]) -> bytes:
     left_t = Table(left_rows, colWidths=[W - right_w])
     left_t.setStyle(TableStyle(pad + ([("LINEABOVE", (0, 1), (-1, 1), LW, colors.black)] if bill_required else [])))
 
-    right_t = Table([
-        [Paragraph("TOTAL", s_tot), Paragraph(money(line_amount), s_tot_r)],
-        [Paragraph("GST", s_tot), Paragraph(money(gst), s_tot_r)],
-        [Paragraph("G.&nbsp;TOTAL", s_gt), Paragraph(money(grand_total), s_gt_r)],
-    ], colWidths=[right_w * 0.48, right_w * 0.52])
-    right_t.setStyle(TableStyle(pad + [("LINEABOVE", (0, 2), (-1, 2), LW, colors.black)]))
+    # No GST line when the party's price list does not need a bill amount.
+    tot_rows = [[Paragraph("TOTAL", s_tot), Paragraph(money(line_amount), s_tot_r)]]
+    if bill_required:
+        tot_rows.append([Paragraph("GST", s_tot), Paragraph(money(gst), s_tot_r)])
+    tot_rows.append([Paragraph("G.&nbsp;TOTAL", s_gt), Paragraph(money(grand_total), s_gt_r)])
+    right_t = Table(tot_rows, colWidths=[right_w * 0.48, right_w * 0.52])
+    right_t.setStyle(TableStyle(pad + [("LINEABOVE", (0, -1), (-1, -1), LW, colors.black)]))
 
     t_foot = Table([[left_t, right_t]], colWidths=[W - right_w, right_w])
     t_foot.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), LW, colors.black),

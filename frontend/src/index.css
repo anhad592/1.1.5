@@ -152,6 +152,11 @@ code {
   box-shadow: none !important;
   opacity: 1 !important;
 }
+/* Estimate slip column-line layer sits above the item text: keep it see-through */
+#slip-print-area [data-testid="slip-column-lines"],
+#slip-print-area [data-testid="slip-column-lines"] * {
+  background-color: transparent !important;
+}
 @media print {
   #slip-print-area,
   #slip-print-area * {
@@ -181,4 +186,11 @@ code {
     border: 2px solid #000;
     pointer-events: none;
   }
+}
+
+/* Estimate slip: Qty / Rate / Per / Amt print extra dark (body font tops out at 700) */
+#slip-print-area .est-strong {
+  font-weight: 700 !important;
+  font-size: 13px;
+  -webkit-text-stroke: 0.4px #000;
 }

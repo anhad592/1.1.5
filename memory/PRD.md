@@ -25,3 +25,6 @@
 - litellm `#sha256=` fragment stripped from requirements.txt (pip resolution).
 - 2026-12-25: User restored backup -> passwords wiped (login 500). Reset admin=1, JK1/manoj/order/parneet=user123.
 - 2026-12-25: Dispatch slip redesigned to 'ESTIMATE (S)' pad format (image 2): S.No/Item's/Qty/Rate/Per/Amt grid, GR No/date, Transport, Pvt.Mark, Bags, Bill/Cash, TOTAL/GST/G.TOTAL, amount in words; slip no + product codes kept; no Last Bal; no signature line. Preview+print (SlipPreviewDialog.jsx, App.css) + share PDF (ledger_share.render_slip_pdf; payload gains gr_date, mark_label).
+- 2026-12-25: Slip column lines drawn by one overlay layer (run to totals, no jog); Rate + Per bold (preview/print/PDF).
+- 2026-12-25: Slip item rows (S.No, item name/code/desc, Qty, Rate, Per, Amt) all use .est-strong (700 + 0.4px text-stroke, 13px screen / 11px A5 print) for dark print.
+- 2026-12-25: Slip hides GST line (preview/print/PDF) when party price list bill_amount_required=false (e.g. MANCHANDA AUTO PARTS slip #2045). Not run through testing agent (user asked).
