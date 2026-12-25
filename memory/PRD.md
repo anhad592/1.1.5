@@ -32,3 +32,4 @@
 - 2026-12-25: Pending Alert card filter chips (All / GR# / Bags / Pvt mark-Bill no. / Bill amt) with counts; client-side filter in PendingAlertCard.jsx. Not run through testing agent (user asked).
 - 2026-12-25: Daily 'pending slips' notification in bell (type pending_slips, dedupe pending_slips:<IST day>, counts per missing kind; build_pending cached 60s in server._pending_slips_cached). Tap (admin) -> /admin/settings#pending-alert scrolls to Pending Alert card.
 - 2026-12-25: Pending Slips page /pending-slips (any signed-in user; GET /api/pending-slips, cached build_pending) — PendingAlertCard listOnly mode (no email/send). Bell 'pending_slips' notification opens it for everyone. Saving edits uses existing dispatch permissions.
+- 2026-12-25: APP_VERSION -> 1.1.5
